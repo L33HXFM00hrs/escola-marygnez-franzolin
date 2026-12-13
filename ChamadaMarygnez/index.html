@@ -31,6 +31,64 @@
       -ms-overflow-style: none;
       scrollbar-width: none;
     }
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 10mm;
+      }
+      body.printing-month-sheet {
+        background: #ffffff !important;
+        color: #000000 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      body.printing-month-sheet > :not(#month-print-overlay) {
+        display: none !important;
+      }
+      #month-print-overlay {
+        position: static !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 100% !important;
+        height: auto !important;
+        overflow: visible !important;
+      }
+      #month-print-toolbar {
+        display: none !important;
+      }
+      #month-print-sheet-container {
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+      }
+      .print-month-table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        font-size: 9px !important;
+        color: #000000 !important;
+      }
+      .print-month-table th,
+      .print-month-table td {
+        border: 1px solid #000000 !important;
+        padding: 2px 3px !important;
+        text-align: center !important;
+        color: #000000 !important;
+        background: #ffffff !important;
+      }
+      .print-month-table th.col-student,
+      .print-month-table td.col-student {
+        text-align: left !important;
+        padding-left: 5px !important;
+        white-space: nowrap !important;
+      }
+      .print-weekend-col {
+        background: #e5e7eb !important;
+        color: #374151 !important;
+      }
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 pb-20 min-h-screen">
@@ -158,7 +216,7 @@
   <!-- BARRA DE PERFIS DE ACESSO RÁPIDO -->
   <div class="bg-white border-b border-slate-200 shadow-xs">
     <div class="max-w-6xl mx-auto px-4 py-3">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <!-- Botões de Perfil -->
         <div class="grid grid-cols-3 gap-2 sm:flex sm:items-center" id="role-buttons-container">
           <button
@@ -195,8 +253,38 @@
           </button>
         </div>
 
-        <!-- Botões de Ação Global -->
-        <div class="flex items-center gap-2">
+        <!-- Identificação de Quem Está Fazendo a Chamada + Botões de Ação Global -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Botão Responsável pela Chamada -->
+          <button
+            id="btn-change-who"
+            type="button"
+            class="w-full sm:w-auto inline-flex items-center justify-between sm:justify-start gap-2 px-3.5 py-2.5 bg-blue-50 hover:bg-blue-100 text-blue-950 border border-blue-200 rounded-xl text-xs sm:text-sm font-bold transition"
+            title="Confirmar ou alterar quem está realizando a chamada"
+          >
+            <span class="inline-flex items-center gap-1.5 truncate">
+              <svg class="w-4 h-4 text-blue-800 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+              </svg>
+              <span class="text-slate-500 font-semibold">Responsável:</span>
+              <span id="current-who-label" class="text-blue-950 font-extrabold truncate max-w-[180px]">Letícia (Inspetora)</span>
+            </span>
+            <span class="text-[11px] uppercase tracking-wide bg-white text-blue-900 px-2 py-0.5 rounded-md border border-blue-200 shrink-0">
+              Trocar
+            </span>
+          </button>
+
+                    <button
+            id="btn-open-month-print"
+            type="button"
+            class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-3.5 py-2.5 bg-slate-100 text-slate-800 hover:bg-slate-200 border border-slate-300 rounded-xl text-xs sm:text-sm font-bold transition"
+          >
+            <svg class="w-4 h-4 text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+            </svg>
+            <span>Arquivo do Mês (A4)</span>
+          </button>
+
           <button
             id="btn-open-report"
             type="button"
@@ -212,7 +300,7 @@
           <button
             id="btn-manage-desktop"
             type="button"
-            class="hidden md:inline-flex items-center gap-2 px-3.5 py-2.5 bg-slate-800 text-white hover:bg-slate-700 rounded-xl text-sm font-bold transition shadow-xs"
+            class="hidden items-center gap-2 px-3.5 py-2.5 bg-slate-800 text-white hover:bg-slate-700 rounded-xl text-sm font-bold transition shadow-xs"
           >
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
@@ -248,6 +336,112 @@
     <!-- ÁREA RENDERIZADA PELO JAVASCRIPT -->
     <div id="app-content" class="space-y-6"></div>
   </main>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 0: CONFIRMAÇÃO DE QUEM ESTÁ FAZENDO A CHAMADA                   -->
+  <!-- ===================================================================== -->
+  <div id="modal-who" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 space-y-4 animate-modal">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-blue-100 text-blue-900 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="font-extrabold text-base text-slate-800">Quem está fazendo a chamada?</h3>
+            <p class="text-xs text-slate-500">Selecione seu nome para registrar corretamente no histórico.</p>
+          </div>
+        </div>
+        <button id="btn-close-who" type="button" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Lista rápida com os integrantes da equipe -->
+      <div class="space-y-1.5">
+        <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
+          Toque no seu nome na lista:
+        </span>
+        <div id="who-quick-options" class="space-y-1.5 max-h-60 overflow-y-auto pr-1"></div>
+      </div>
+
+      <!-- Campo livre para outro nome / substituto -->
+      <div>
+        <label for="who-custom-input" class="block text-xs font-bold text-slate-500 mb-1">
+          Ou digite seu nome (ex: eventual / estagiária / secretaria):
+        </label>
+        <input
+          id="who-custom-input"
+          type="text"
+          placeholder="Digite seu nome..."
+          class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-800"
+        />
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button id="btn-cancel-who" type="button" class="px-4 py-2 text-sm font-bold text-slate-600 hover:bg-slate-100 rounded-xl">
+          Fechar
+        </button>
+        <button id="btn-confirm-who" type="button" class="px-4 py-2 text-sm font-bold bg-blue-900 hover:bg-blue-800 text-white rounded-xl shadow-xs">
+          Confirmar meu Nome
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1B: DATA DA TRANSFERÊNCIA                                     -->
+  <!-- ===================================================================== -->
+  <div id="modal-transfer" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 space-y-4 animate-modal">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2 text-purple-900">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+          </svg>
+          <h3 class="font-extrabold text-base">Data da Transferência</h3>
+        </div>
+        <button id="btn-close-transfer" type="button" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <p class="text-sm text-slate-600">
+        Aluno(a): <strong id="transfer-student-name" class="text-slate-800">Nome do Aluno</strong>
+      </p>
+
+      <div>
+        <label for="transfer-date-input" class="block text-xs font-bold text-slate-500 mb-1">
+          Quando foi transferido(a)?
+        </label>
+        <input
+          id="transfer-date-input"
+          type="date"
+          class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-700"
+        />
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+        <button id="btn-undo-transfer" type="button" class="px-3.5 py-2 text-xs sm:text-sm font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl transition">
+          Não foi transferido
+        </button>
+        <div class="flex items-center gap-2">
+          <button id="btn-cancel-transfer" type="button" class="px-4 py-2 text-sm font-bold text-slate-600 hover:bg-slate-100 rounded-xl">
+            Cancelar
+          </button>
+          <button id="btn-save-transfer" type="button" class="px-4 py-2 text-sm font-bold bg-purple-800 hover:bg-purple-700 text-white rounded-xl shadow-xs">
+            Confirmar Transferência
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- ===================================================================== -->
   <!-- MODAL 1: OBSERVAÇÃO DE ATESTADO MÉDICO                                -->
@@ -396,6 +590,39 @@
     </div>
   </div>
 
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 4: ARQUIVO MENSAL PARA IMPRESSÃO A4 HORIZONTAL (PRETO E BRANCO) -->
+  <!-- ===================================================================== -->
+  <div id="month-print-overlay" class="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs hidden flex-col items-center overflow-y-auto p-4">
+    <div id="month-print-toolbar" class="bg-white rounded-2xl max-w-5xl w-full p-4 mb-4 shadow-xl border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <div>
+          <label for="month-print-class-select" class="block text-[11px] font-bold uppercase text-slate-500">Turma / Sala</label>
+          <select id="month-print-class-select" class="px-3 py-2 border border-slate-300 rounded-xl text-xs sm:text-sm font-bold bg-slate-50"></select>
+        </div>
+        <div>
+          <label for="month-print-month-input" class="block text-[11px] font-bold uppercase text-slate-500">Mês Referente</label>
+          <input id="month-print-month-input" type="month" class="px-3 py-2 border border-slate-300 rounded-xl text-xs sm:text-sm font-bold bg-slate-50" />
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-download-month-html" type="button" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-white text-xs sm:text-sm font-bold rounded-xl transition">
+          Baixar Arquivo (.html A4)
+        </button>
+        <button id="btn-trigger-print-a4" type="button" class="px-3.5 py-2 bg-blue-900 hover:bg-blue-800 text-white text-xs sm:text-sm font-bold rounded-xl transition">
+          Imprimir / Salvar PDF (A4 Paisagem)
+        </button>
+        <button id="btn-close-month-print" type="button" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold rounded-xl transition">
+          Fechar
+        </button>
+      </div>
+    </div>
+
+    <div id="month-print-sheet-container" class="bg-white text-black w-full max-w-6xl p-6 rounded-xl shadow-2xl border border-slate-200"></div>
+  </div>
+
   <!-- ===================================================================== -->
   <!-- SCRIPT PRINCIPAL: JAVASCRIPT PURO (VANILLA ES6+) + FIREBASE FIRESTORE -->
   <!-- ===================================================================== -->
@@ -421,6 +648,7 @@
     // =========================================================================
     const CUSTOM_CONFIG_STORAGE_KEY = 'mf_firebase_config_v1';
     const LOCAL_DB_STORAGE_KEY = 'mf_local_database_v1';
+    const WHO_STORAGE_KEY = 'mf_chamada_who_v1';
 
     function loadCustomFirebaseConfig() {
       try {
@@ -494,8 +722,15 @@
     ];
 
     const DEFAULT_INSPECTORS = [
-      { id: 'insp1', name: 'Letícia (Inspetora)' },
-      { id: 'insp2', name: 'Inspetora 2' },
+      { id: 'insp1', name: 'Letícia' },
+      { id: 'insp2', name: 'Flora' },
+    ];
+
+    const DEFAULT_LEADERSHIP = [
+      { id: 'dir1', name: 'Erik', roleTitle: 'Diretor' },
+      { id: 'coord1', name: 'Gedivaldo', roleTitle: 'Coordenador' },
+      { id: 'sec1', name: 'Fabi', roleTitle: 'Secretária' },
+      { id: 'est1', name: 'Hayuri', roleTitle: 'Estagiária' },
     ];
 
     const SAMPLE_STUDENTS_BY_CLASS = {
@@ -531,6 +766,269 @@
     // =========================================================================
     // 3. ESTADO GLOBAL DA APLICAÇÃO E FALLBACK LOCAL
     // =========================================================================
+    function isWeekendISO(dateISO) {
+      if (!dateISO || !dateISO.includes('-')) return false;
+      const [y, m, d] = dateISO.split('-').map(Number);
+      const day = new Date(y, m - 1, d).getDay();
+      return day === 0 || day === 6; // 0 = Domingo, 6 = Sábado
+    }
+
+    function normalizeToWeekdayISO(dateISO, direction = -1) {
+      let current = dateISO;
+      let guard = 0;
+      while (isWeekendISO(current) && guard < 10) {
+        current = shiftDateISO(current, direction);
+        guard++;
+      }
+      return current;
+    }
+
+    function stepWeekdayISO(dateISO, deltaDays) {
+      let current = shiftDateISO(dateISO, deltaDays);
+      let guard = 0;
+      while (isWeekendISO(current) && guard < 10) {
+        current = shiftDateISO(current, deltaDays >= 0 ? 1 : -1);
+        guard++;
+      }
+      return current;
+    }
+
+    function getAllKnownAttendanceByDate() {
+      const merged = { ...(state.localDb?.attendanceByDate || {}) };
+      if (state.cloudAttendanceCache) {
+        Object.entries(state.cloudAttendanceCache).forEach(([dKey, recs]) => {
+          merged[dKey] = { ...(merged[dKey] || {}), ...(recs || {}) };
+        });
+      }
+      return merged;
+    }
+
+    function getMonthNamePtBr(monthIndex0) {
+      const months = [
+        'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+        'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
+      ];
+      return months[monthIndex0] || '';
+    }
+
+    function buildMonthSheetHTML(classId, yearMonth) {
+      const cls = state.classesConfig.find((c) => c.id === classId) || state.classesConfig[0];
+      const [yStr, mStr] = (yearMonth || state.selectedDate.slice(0, 7)).split('-');
+      const year = Number(yStr) || new Date().getFullYear();
+      const monthIdx0 = (Number(mStr) || 1) - 1;
+      const daysInMonth = new Date(year, monthIdx0 + 1, 0).getDate();
+      const monthLabel = `${getMonthNamePtBr(monthIdx0)} / ${year}`;
+
+      const classStudents = state.students
+        .filter((s) => s.classId === cls.id)
+        .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+
+      const allDatesMap = getAllKnownAttendanceByDate();
+
+      const dayHeaders = [];
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateISO = `${year}-${String(monthIdx0 + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const dObj = new Date(year, monthIdx0, day);
+        const dow = dObj.getDay();
+        const isWknd = dow === 0 || dow === 6;
+        const dowLetters = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+        dayHeaders.push(`
+          <th class="${isWknd ? 'print-weekend-col' : ''}" style="min-width:22px;">
+            <div>${String(day).padStart(2, '0')}</div>
+            <div style="font-size:7px;font-weight:600;">${dowLetters[dow]}</div>
+          </th>
+        `);
+      }
+
+      const studentRows = classStudents.map((st, idx) => {
+        let totalP = 0;
+        let totalF = 0;
+        let totalA = 0;
+
+        const dayCells = [];
+        for (let day = 1; day <= daysInMonth; day++) {
+          const dateISO = `${year}-${String(monthIdx0 + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+          const dObj = new Date(year, monthIdx0, day);
+          const dow = dObj.getDay();
+          const isWknd = dow === 0 || dow === 6;
+
+          if (isWknd) {
+            dayCells.push(`<td class="print-weekend-col">-</td>`);
+            continue;
+          }
+
+          const rec = allDatesMap[dateISO]?.[st.id] || {};
+          let symbol = '';
+          if (rec.status === 'P') {
+            symbol = 'P';
+            totalP++;
+          } else if (rec.status === 'F') {
+            symbol = 'F';
+            totalF++;
+          } else if (rec.status === 'A') {
+            symbol = 'A';
+            totalA++;
+          } else if (rec.status === 'T') {
+            symbol = 'T';
+          }
+
+          dayCells.push(`<td>${symbol}</td>`);
+        }
+
+        return `
+          <tr>
+            <td>${idx + 1}</td>
+            <td class="col-student">${escapeHTML(st.name)}</td>
+            ${dayCells.join('')}
+            <td><strong>${totalP}</strong></td>
+            <td><strong>${totalF}</strong></td>
+            <td><strong>${totalA}</strong></td>
+          </tr>
+        `;
+      }).join('');
+
+      return `
+        <div id="printable-month-document" style="font-family: 'Inter', Arial, sans-serif; color: #000; background: #fff;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom: 2px solid #000; padding-bottom: 8px; margin-bottom: 10px;">
+            <div>
+              <div style="font-size: 15px; font-weight: 800; text-transform: uppercase;">Escola Marygnez Franzolin — Registro Mensal de Frequência</div>
+              <div style="font-size: 11px; margin-top: 3px;">
+                <strong>Turma:</strong> ${escapeHTML(cls.name)} (${escapeHTML(cls.period)}) &nbsp;|&nbsp;
+                <strong>Professora da Sala:</strong> ${escapeHTML(cls.teacher)} &nbsp;|&nbsp;
+                <strong>Mês Referente:</strong> ${escapeHTML(monthLabel)}
+              </div>
+            </div>
+            <div style="font-size: 10px; text-align: right;">
+              <div><strong>Legenda:</strong> P = Presente &nbsp;|&nbsp; F = Falta &nbsp;|&nbsp; A = Atestado &nbsp;|&nbsp; T = Transferido</div>
+              <div style="margin-top:2px;">Sábados e domingos sem aula</div>
+            </div>
+          </div>
+
+          <table class="print-month-table" style="width:100%; border-collapse:collapse; font-size:9px; color:#000;">
+            <thead>
+              <tr>
+                <th style="border:1px solid #000; padding:3px; width:24px;">Nº</th>
+                <th class="col-student" style="border:1px solid #000; padding:3px 5px; text-align:left;">Aluno(a)</th>
+                ${dayHeaders.join('')}
+                <th style="border:1px solid #000; padding:3px; min-width:22px;">P</th>
+                <th style="border:1px solid #000; padding:3px; min-width:22px;">F</th>
+                <th style="border:1px solid #000; padding:3px; min-width:22px;">A</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${studentRows || `<tr><td colspan="${daysInMonth + 5}" style="border:1px solid #000; padding:10px; text-align:center;">Nenhum aluno cadastrado nesta turma.</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderMonthPrintPreview() {
+      const classSelect = document.getElementById('month-print-class-select');
+      const monthInput = document.getElementById('month-print-month-input');
+      const container = document.getElementById('month-print-sheet-container');
+      if (!classSelect || !monthInput || !container) return;
+
+      container.innerHTML = buildMonthSheetHTML(classSelect.value, monthInput.value);
+    }
+
+    function openMonthPrintModal() {
+      const overlay = document.getElementById('month-print-overlay');
+      const classSelect = document.getElementById('month-print-class-select');
+      const monthInput = document.getElementById('month-print-month-input');
+
+      classSelect.innerHTML = state.classesConfig.map((cls) => `
+        <option value="${escapeHTML(cls.id)}" ${cls.id === state.selectedClassId ? 'selected' : ''}>
+          ${escapeHTML(cls.name)} (${escapeHTML(cls.period)}) — ${escapeHTML(cls.teacher)}
+        </option>
+      `).join('');
+
+      const baseDate = isWeekendISO(state.selectedDate)
+        ? normalizeToWeekdayISO(state.selectedDate, -1)
+        : state.selectedDate;
+      monthInput.value = baseDate.slice(0, 7);
+
+      renderMonthPrintPreview();
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+    }
+
+    function closeMonthPrintModal() {
+      const overlay = document.getElementById('month-print-overlay');
+      document.body.classList.remove('printing-month-sheet');
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+    }
+
+    function downloadMonthSheetFile() {
+      const classSelect = document.getElementById('month-print-class-select');
+      const monthInput = document.getElementById('month-print-month-input');
+      const classId = classSelect.value;
+      const yearMonth = monthInput.value;
+      const cls = state.classesConfig.find((c) => c.id === classId) || state.classesConfig[0];
+      const sheetHtml = buildMonthSheetHTML(classId, yearMonth);
+
+      const fullHtmlDocument = `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<title>Chamada Mensal - ${cls.name} - ${yearMonth}</title>
+<style>
+  @page {
+    size: A4 landscape;
+    margin: 10mm;
+  }
+  body {
+    font-family: Arial, Helvetica, sans-serif;
+    color: #000000;
+    background: #ffffff;
+    margin: 0;
+    padding: 8mm;
+  }
+  .print-month-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 9px;
+    color: #000000;
+  }
+  .print-month-table th,
+  .print-month-table td {
+    border: 1px solid #000000;
+    padding: 2px 3px;
+    text-align: center;
+    color: #000000;
+    background: #ffffff;
+  }
+  .print-month-table th.col-student,
+  .print-month-table td.col-student {
+    text-align: left;
+    padding-left: 5px;
+    white-space: nowrap;
+  }
+  .print-weekend-col {
+    background: #e5e7eb !important;
+    color: #374151 !important;
+  }
+</style>
+</head>
+<body>
+${sheetHtml}
+<script>window.onload = function() { setTimeout(function() { window.print(); }, 250); };<\/script>
+</body>
+</html>`;
+
+      const blob = new Blob([fullHtmlDocument], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `chamada-${cls.id.toLowerCase()}-${yearMonth}.html`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Arquivo mensal A4 baixado! Abra e imprima em paisagem (preto e branco).');
+    }
+
     function getTodayLocalISO() {
       const now = new Date();
       const y = now.getFullYear();
@@ -547,6 +1045,14 @@
       return {};
     }
 
+    function loadSavedWho() {
+      try {
+        return localStorage.getItem(WHO_STORAGE_KEY) || '';
+      } catch (e) {
+        return '';
+      }
+    }
+
     function loadLocalDatabase() {
       try {
         const raw = localStorage.getItem(LOCAL_DB_STORAGE_KEY);
@@ -556,6 +1062,7 @@
         classes: [...DEFAULT_CLASSES],
         peTeachers: [...DEFAULT_PE_TEACHERS],
         inspectors: [...DEFAULT_INSPECTORS],
+        leadership: [...DEFAULT_LEADERSHIP],
         students: buildDefaultStudentsList(),
         attendanceByDate: {},
       };
@@ -569,6 +1076,7 @@
 
     const savedPrefs = loadSavedPrefs();
     const initialLocalDb = loadLocalDatabase();
+    const initialSavedWho = loadSavedWho();
 
     const state = {
       user: null,
@@ -579,16 +1087,21 @@
       activeRole: savedPrefs.activeRole || 'inspector', // 'inspector' | 'teacher' | 'pe'
       selectedClassId: savedPrefs.selectedClassId || '1A',
       selectedPeId: savedPrefs.selectedPeId || 'pe1',
+      operatorName: initialSavedWho,
+      hasConfirmedWhoThisSession: false,
+      pendingActionAfterWho: null,
       periodFilter: 'all', // 'all' | 'Manhã' | 'Tarde'
       searchStudent: '',
       classesConfig: initialLocalDb.classes || [...DEFAULT_CLASSES],
       peTeachers: initialLocalDb.peTeachers || [...DEFAULT_PE_TEACHERS],
       inspectors: initialLocalDb.inspectors || [...DEFAULT_INSPECTORS],
+      leadership: initialLocalDb.leadership || [...DEFAULT_LEADERSHIP],
       students: initialLocalDb.students || buildDefaultStudentsList(),
       attendanceMap: (initialLocalDb.attendanceByDate && initialLocalDb.attendanceByDate[getTodayLocalISO()]) || {},
       localDb: initialLocalDb,
       unsubAttendance: null,
       activeNoteStudentId: null,
+      activeTransferStudentId: null,
       manageTab: 'students',
       manageClassId: '1A',
       isBulkMode: false,
@@ -602,6 +1115,14 @@
           selectedClassId: state.selectedClassId,
           selectedPeId: state.selectedPeId,
         }));
+      } catch (e) {}
+    }
+
+    function saveOperatorName(name) {
+      state.operatorName = name;
+      state.hasConfirmedWhoThisSession = true;
+      try {
+        localStorage.setItem(WHO_STORAGE_KEY, name);
       } catch (e) {}
     }
 
@@ -626,6 +1147,9 @@
     }
 
     function formatDateDisplay(dateISO) {
+      if (!dateISO || !dateISO.includes('-')) {
+        return { short: dateISO || '', weekday: '', dayIndex: 0 };
+      }
       const [y, m, d] = dateISO.split('-').map(Number);
       const date = new Date(y, m - 1, d);
       const daysOfWeek = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
@@ -666,11 +1190,219 @@
     }
 
     // =========================================================================
-    // 5. CONEXÃO EM TEMPO REAL COM FIRESTORE + FALLBACK LOCAL
+    // 5. IDENTIFICAÇÃO E CONFIRMAÇÃO DE QUEM FAZ A CHAMADA
     // =========================================================================
+    function getEffectiveOperatorName() {
+      if (state.hasConfirmedWhoThisSession && state.operatorName && state.operatorName.trim()) {
+        return state.operatorName.trim();
+      }
+      return '';
+    }
+
+    function getRoleLabel() {
+      const op = getEffectiveOperatorName();
+      return op || 'Não identificado';
+    }
+
+    function normalizePersonName(name) {
+      return String(name || '').trim().toLowerCase();
+    }
+
+    function isLetíciaUser() {
+      const n = normalizePersonName(state.operatorName || getEffectiveOperatorName());
+      return n === 'letícia' || n === 'leticia' || n.startsWith('letícia ') || n.startsWith('leticia ');
+    }
+
+    function isFullAccessUser() {
+      if (isLetíciaUser()) return true;
+      const n = normalizePersonName(state.operatorName || getEffectiveOperatorName());
+      const leadershipNames = (state.leadership || []).map((l) => normalizePersonName(l.name));
+      return (
+        leadershipNames.includes(n) ||
+        n.startsWith('erik') ||
+        n.startsWith('gedivaldo') ||
+        n.startsWith('fabi') ||
+        n.startsWith('hayuri')
+      );
+    }
+
+    function isFloraUser() {
+      const n = normalizePersonName(state.operatorName || getEffectiveOperatorName());
+      return n === 'flora' || n.startsWith('flora ');
+    }
+
+    function canManageSchoolData() {
+      return isFullAccessUser();
+    }
+
+    function getTeacherAssignedClassIds() {
+      const n = normalizePersonName(state.operatorName || getEffectiveOperatorName());
+      if (!n) return [];
+      const matched = [];
+      state.classesConfig.forEach((cls) => {
+        const tName = normalizePersonName(cls.teacher);
+        if (tName && (n === tName || n.includes(tName) || tName.includes(n))) {
+          matched.push(cls.id);
+        }
+      });
+      if (matched.length > 0) return matched;
+
+      // Verifica se é professor de Educação Física
+      const peMatch = (state.peTeachers || []).find((pe) => {
+        const pName = normalizePersonName(pe.name);
+        return pName && (n === pName || n.includes(pName) || pName.includes(n));
+      });
+      if (peMatch) {
+        return state.classesConfig.filter((c) => c.peTeacherId === peMatch.id).map((c) => c.id);
+      }
+      return [];
+    }
+
+    function isRestrictedTeacherUser() {
+      if (isFullAccessUser() || isFloraUser()) return false;
+      return getTeacherAssignedClassIds().length > 0;
+    }
+
+    function enforceUserAccessRules() {
+      if (isFullAccessUser() || isFloraUser()) return;
+      const assignedIds = getTeacherAssignedClassIds();
+      if (assignedIds.length > 0) {
+        state.activeRole = 'teacher';
+        if (!assignedIds.includes(state.selectedClassId)) {
+          state.selectedClassId = assignedIds[0];
+        }
+      }
+    }
+
+    function openWhoModal(pendingCallback = null) {
+      state.pendingActionAfterWho = typeof pendingCallback === 'function' ? pendingCallback : null;
+
+      const modal = document.getElementById('modal-who');
+      const optionsContainer = document.getElementById('who-quick-options');
+      const input = document.getElementById('who-custom-input');
+
+      const currentOperator = getEffectiveOperatorName();
+
+      const candidates = [
+        ...state.leadership.map((l) => ({
+          label: l.name,
+          tag: l.roleTitle || 'Gestão',
+          badgeClass: 'bg-emerald-100 text-emerald-900',
+        })),
+        ...state.inspectors.map((i) => ({
+          label: i.name,
+          tag: normalizePersonName(i.name).startsWith('letícia') || normalizePersonName(i.name).startsWith('leticia')
+            ? 'Inspetora'
+            : 'Inspetora',
+          badgeClass: 'bg-blue-100 text-blue-900',
+        })),
+        ...state.peTeachers.map((p) => ({ label: p.name, tag: 'Ed. Física', badgeClass: 'bg-indigo-100 text-indigo-800' })),
+        ...state.classesConfig.map((c) => ({
+          label: c.teacher,
+          tag: `${c.name} • ${c.period}`,
+          badgeClass: c.period === 'Manhã' ? 'bg-amber-100 text-amber-800' : 'bg-slate-200 text-slate-700',
+        })),
+      ];
+
+      optionsContainer.innerHTML = candidates.map((item) => {
+        const isSelected = Boolean(currentOperator) && currentOperator === item.label;
+        return `
+          <button
+            type="button"
+            data-who-choice="${escapeHTML(item.label)}"
+            class="who-choice-btn w-full text-left px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-between transition ${
+              isSelected
+                ? 'bg-blue-900 text-white border-blue-900 shadow-xs'
+                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-blue-50 hover:border-blue-200'
+            }"
+          >
+            <span class="truncate">${escapeHTML(item.label)}</span>
+            <span class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-md ml-2 shrink-0 ${
+              isSelected ? 'bg-white/20 text-white' : item.badgeClass
+            }">${escapeHTML(item.tag)}</span>
+          </button>
+        `;
+      }).join('');
+
+      input.value = currentOperator;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeWhoModal() {
+      state.pendingActionAfterWho = null;
+      const modal = document.getElementById('modal-who');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function ensureOperatorConfirmed(actionCallback) {
+      if (state.hasConfirmedWhoThisSession) {
+        actionCallback();
+        return;
+      }
+      openWhoModal(actionCallback);
+    }
+
+    // =========================================================================
+    // 6. CONEXÃO EM TEMPO REAL COM FIRESTORE + FALLBACK LOCAL
+    // =========================================================================
+    function buildEffectiveAttendanceMap(dateISO, rawDayRecords) {
+      const merged = { ...(rawDayRecords || {}) };
+
+      // Coleta todos os registros conhecidos de datas <= dateISO (modo local ou cache de nuvem)
+      const allDatesMap = { ...(state.localDb?.attendanceByDate || {}) };
+      if (state.cloudAttendanceCache) {
+        Object.entries(state.cloudAttendanceCache).forEach(([dKey, recs]) => {
+          allDatesMap[dKey] = { ...(allDatesMap[dKey] || {}), ...(recs || {}) };
+        });
+      }
+      allDatesMap[dateISO] = { ...(allDatesMap[dateISO] || {}), ...(rawDayRecords || {}) };
+
+      const sortedDates = Object.keys(allDatesMap).sort();
+
+      state.students.forEach((st) => {
+        const currentRec = merged[st.id];
+        // Se já existe um registro explícito neste dia, mantém como está
+        if (currentRec && currentRec.status) {
+          return;
+        }
+
+        // Procura o último status registrado em datas anteriores ou iguais a dateISO
+        let latestTransferRec = null;
+        for (const dKey of sortedDates) {
+          if (dKey > dateISO) break;
+          const recOnDay = allDatesMap[dKey]?.[st.id];
+          if (recOnDay && recOnDay.status) {
+            if (recOnDay.status === 'T') {
+              latestTransferRec = recOnDay;
+            } else {
+              // Se recebeu outro status (ex.: voltou ou foi corrigido), limpa transferência anterior
+              latestTransferRec = null;
+            }
+          }
+        }
+
+        if (latestTransferRec) {
+          merged[st.id] = {
+            ...latestTransferRec,
+            status: 'T',
+            inheritedFromPreviousDay: true,
+          };
+        }
+      });
+
+      return merged;
+    }
+
     function subscribeToDailyAttendance(dateISO) {
+      if (!state.cloudAttendanceCache) {
+        state.cloudAttendanceCache = {};
+      }
+
       if (!state.isCloudMode || !state.user) {
-        state.attendanceMap = (state.localDb.attendanceByDate && state.localDb.attendanceByDate[dateISO]) || {};
+        const rawDay = (state.localDb.attendanceByDate && state.localDb.attendanceByDate[dateISO]) || {};
+        state.attendanceMap = buildEffectiveAttendanceMap(dateISO, rawDay);
         setSyncStatus(false);
         renderAll();
         return;
@@ -681,20 +1413,26 @@
       }
       setSyncStatus(true);
 
-      const attendanceDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'daily_attendance', dateISO);
+      // Escuta toda a coleção de chamadas diárias para herdar transferências de dias anteriores em tempo real
+      const allAttendanceColRef = collection(db, 'artifacts', appId, 'public', 'data', 'daily_attendance');
       state.unsubAttendance = onSnapshot(
-        attendanceDocRef,
-        (docSnap) => {
-          if (docSnap.exists()) {
-            state.attendanceMap = docSnap.data().records || {};
-          } else {
-            state.attendanceMap = {};
-          }
+        allAttendanceColRef,
+        (querySnapshot) => {
+          const cache = {};
+          querySnapshot.forEach((dSnap) => {
+            const dId = dSnap.id;
+            const dData = dSnap.data() || {};
+            cache[dId] = dData.records || {};
+          });
+          state.cloudAttendanceCache = cache;
+          const rawDay = cache[dateISO] || {};
+          state.attendanceMap = buildEffectiveAttendanceMap(dateISO, rawDay);
           setSyncStatus(false);
           renderAll();
         },
         (err) => {
           console.error('Erro ao escutar chamada:', err);
+          hideLoadingScreen();
           setSyncStatus(false);
         }
       );
@@ -773,28 +1511,33 @@
 
       // 3. Chamada do dia selecionado
       subscribeToDailyAttendance(state.selectedDate);
+      setTimeout(() => {
+        hideLoadingScreen();
+        if (!state.hasConfirmedWhoThisSession) {
+          openWhoModal();
+        }
+      }, 1500);
     }
 
     // =========================================================================
-    // 6. AÇÕES DE ATUALIZAÇÃO DA CHAMADA E CADASTROS
+    // 7. AÇÕES DE ATUALIZAÇÃO DA CHAMADA E CADASTROS
     // =========================================================================
-    function getRoleLabel() {
-      if (state.activeRole === 'inspector') return 'Inspetoria';
-      if (state.activeRole === 'pe') {
-        const pe = state.peTeachers.find((p) => p.id === state.selectedPeId);
-        return pe ? pe.name : 'Ed. Física';
+    async function updateStudentAttendance(studentId, status, note = null, transferDate = null) {
+      if (isWeekendISO(state.selectedDate) && (status === 'P' || status === 'F' || status === 'A')) {
+        showToast('Sábado e domingo não têm aula: não é possível registrar presença ou falta.');
+        return;
       }
-      const cls = state.classesConfig.find((c) => c.id === state.selectedClassId);
-      return cls ? `${cls.teacher} (${cls.name})` : 'Professora';
-    }
 
-    async function updateStudentAttendance(studentId, status, note = null) {
       const currentRecord = state.attendanceMap[studentId] || {};
       const finalNote = note !== null ? note : (status === 'A' ? (currentRecord.note || '') : '');
+      const finalTransferDate = status === 'T'
+        ? (transferDate !== null ? transferDate : (currentRecord.transferDate || state.selectedDate))
+        : '';
 
       const updatedRecord = {
         status,
         note: finalNote,
+        transferDate: finalTransferDate,
         updatedBy: getRoleLabel(),
         updatedAt: Date.now(),
       };
@@ -831,6 +1574,11 @@
     }
 
     async function markClassAllPresent(classId) {
+      if (isWeekendISO(state.selectedDate)) {
+        showToast('Sábado e domingo não têm aula: não é possível registrar presença ou falta.');
+        return;
+      }
+
       const classStudents = state.students.filter((s) => s.classId === classId);
       if (classStudents.length === 0) return;
 
@@ -901,7 +1649,7 @@
     }
 
     // =========================================================================
-    // 7. CÁLCULOS E ESTATÍSTICAS
+    // 8. CÁLCULOS E ESTATÍSTICAS
     // =========================================================================
     function getSchoolStats() {
       let total = state.students.length;
@@ -916,6 +1664,7 @@
         else if (rec.status === 'P') present++;
         else if (rec.status === 'F') absent++;
         else if (rec.status === 'A') certificate++;
+        // Alunos transferidos ('T') não ficam como pendentes de presença/falta
       });
 
       return { total, present, absent, certificate, pending };
@@ -955,7 +1704,7 @@
       const list = [];
       state.students.forEach((st) => {
         const rec = state.attendanceMap[st.id];
-        if (rec && (rec.status === 'F' || rec.status === 'A')) {
+        if (rec && (rec.status === 'F' || rec.status === 'A' || rec.status === 'T')) {
           const cls = state.classesConfig.find((c) => c.id === st.classId);
           if (filterPeriod === 'all' || (cls && cls.period === filterPeriod)) {
             list.push({
@@ -963,6 +1712,8 @@
               classInfo: cls,
               status: rec.status,
               note: rec.note || '',
+              transferDate: rec.transferDate || '',
+              updatedBy: rec.updatedBy || '',
             });
           }
         }
@@ -977,18 +1728,35 @@
     }
 
     // =========================================================================
-    // 8. RENDERIZAÇÃO DA INTERFACE
+    // 9. RENDERIZAÇÃO DA INTERFACE
     // =========================================================================
     function renderHeaderAndControls() {
       const dateInfo = formatDateDisplay(state.selectedDate);
       const isToday = state.selectedDate === state.todayDate;
 
-      document.getElementById('date-picker').value = state.selectedDate;
+      const datePickerEl = document.getElementById('date-picker');
+      datePickerEl.max = state.todayDate;
+      datePickerEl.value = state.selectedDate;
       document.getElementById('date-weekday-display').textContent = `${dateInfo.short} • ${dateInfo.weekday}`;
+
+      const whoLabel = document.getElementById('current-who-label');
+      if (whoLabel) {
+        const op = getEffectiveOperatorName();
+        whoLabel.textContent = op || 'Selecionar quem é...';
+      }
 
       const badge = document.getElementById('date-badge');
       const btnToday = document.getElementById('btn-go-today');
+      const btnNextDay = document.getElementById('btn-next-day');
       const pastBanner = document.getElementById('past-date-banner');
+      const isAtOrAfterToday = state.selectedDate >= state.todayDate;
+
+      if (btnNextDay) {
+        btnNextDay.disabled = isAtOrAfterToday;
+        btnNextDay.classList.toggle('opacity-30', isAtOrAfterToday);
+        btnNextDay.classList.toggle('cursor-not-allowed', isAtOrAfterToday);
+        btnNextDay.classList.toggle('pointer-events-none', isAtOrAfterToday);
+      }
 
       if (isToday) {
         badge.textContent = 'Hoje';
@@ -1011,6 +1779,34 @@
           btn.className = 'role-btn flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition border bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100';
         }
       });
+
+      enforceUserAccessRules();
+      const hasFullAccess = canManageSchoolData();
+      const isRestrictedTeacher = isRestrictedTeacherUser();
+
+      const btnManageDesktop = document.getElementById('btn-manage-desktop');
+      const btnManageMobile = document.getElementById('btn-manage-mobile');
+      if (btnManageDesktop) {
+        if (hasFullAccess) {
+          btnManageDesktop.classList.remove('hidden');
+          btnManageDesktop.classList.add('md:inline-flex');
+        } else {
+          btnManageDesktop.classList.remove('md:inline-flex');
+          btnManageDesktop.classList.add('hidden');
+        }
+      }
+      if (btnManageMobile) {
+        if (hasFullAccess) {
+          btnManageMobile.classList.remove('hidden');
+        } else {
+          btnManageMobile.classList.add('hidden');
+        }
+      }
+
+      const roleBtnsContainer = document.getElementById('role-buttons-container');
+      if (roleBtnsContainer) {
+        roleBtnsContainer.classList.toggle('hidden', isRestrictedTeacher);
+      }
 
       const schoolStats = getSchoolStats();
       const totalOut = schoolStats.absent + schoolStats.certificate;
@@ -1151,7 +1947,12 @@
 
       let classSelectorBar = '';
       if (state.activeRole === 'teacher') {
-        const morningBtns = state.classesConfig
+        const restrictedIds = isRestrictedTeacherUser() ? getTeacherAssignedClassIds() : null;
+        const availableClasses = restrictedIds
+          ? state.classesConfig.filter((c) => restrictedIds.includes(c.id))
+          : state.classesConfig;
+
+        const morningBtns = availableClasses
           .filter((c) => c.period === 'Manhã')
           .map((cls) => {
             const cSt = getClassStats(cls.id);
@@ -1166,7 +1967,12 @@
             `;
           }).join('');
 
-        const afternoonBtns = state.classesConfig
+        const restrictedIdsTarde = isRestrictedTeacherUser() ? getTeacherAssignedClassIds() : null;
+        const availableClassesTarde = restrictedIdsTarde
+          ? state.classesConfig.filter((c) => restrictedIdsTarde.includes(c.id))
+          : state.classesConfig;
+
+        const afternoonBtns = availableClassesTarde
           .filter((c) => c.period === 'Tarde')
           .map((cls) => {
             const cSt = getClassStats(cls.id);
@@ -1187,9 +1993,11 @@
               <span class="text-xs font-bold uppercase tracking-wider text-slate-400">
                 Escolha a Sala (Manhã A / Tarde B)
               </span>
-              <button type="button" id="btn-back-inspector" class="text-xs font-bold text-blue-900 hover:underline">
-                Ver painel geral →
-              </button>
+              ${!isRestrictedTeacherUser() ? `
+                <button type="button" id="btn-back-inspector" class="text-xs font-bold text-blue-900 hover:underline">
+                  Ver painel geral →
+                </button>
+              ` : `<span class="text-[11px] font-semibold text-slate-500">Acesso restrito à sua chamada</span>`}
             </div>
             <div class="space-y-2">
               <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
@@ -1269,14 +2077,53 @@
         ? `
           <div class="bg-white rounded-2xl p-8 text-center border border-slate-200">
             <p class="text-slate-600 font-semibold">Nenhum aluno encontrado nesta turma.</p>
-            <button type="button" id="btn-empty-manage" class="mt-3 inline-flex items-center gap-2 px-4 py-2 bg-blue-900 text-white text-xs font-bold rounded-xl">
-              Cadastrar Alunos Agora
-            </button>
+            ${canManageSchoolData() ? `
+              <button type="button" id="btn-empty-manage" class="mt-3 inline-flex items-center gap-2 px-4 py-2 bg-blue-900 text-white text-xs font-bold rounded-xl">
+                Cadastrar Alunos Agora
+              </button>
+            ` : `<p class="text-xs text-slate-400 mt-2">Apenas a gestão pode cadastrar alunos.</p>`}
           </div>
         `
         : filteredStudents.map((student, index) => {
             const rec = state.attendanceMap[student.id] || {};
             const status = rec.status;
+            const hasFullAccess = isFullAccessUser();
+
+            if (status === 'T') {
+              const transferDateFormatted = rec.transferDate ? formatDateDisplay(rec.transferDate).short : '';
+              return `
+                <div class="rounded-2xl p-3.5 sm:p-4 border border-purple-200 bg-purple-50/50 transition-all shadow-xs">
+                  <div class="flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                      <span class="w-7 h-7 rounded-lg bg-purple-100 text-purple-800 font-bold text-xs flex items-center justify-center shrink-0">
+                        ${index + 1}
+                      </span>
+                      <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                          <h3 class="text-base font-bold text-slate-800 truncate">
+                            ${escapeHTML(student.name)}
+                          </h3>
+                          <span class="text-[11px] font-extrabold bg-purple-100 text-purple-900 px-2 py-0.5 rounded-md">
+                            Transferido${transferDateFormatted ? ` em ${escapeHTML(transferDateFormatted)}` : ''}
+                          </span>
+                        </div>
+                        ${rec.updatedBy ? `<p class="text-[11px] text-slate-400 mt-0.5">Registrado por: ${escapeHTML(rec.updatedBy)}</p>` : ''}
+                      </div>
+                    </div>
+
+                    ${hasFullAccess ? `
+                      <button
+                        type="button"
+                        data-edit-transfer="${student.id}"
+                        class="edit-transfer-btn shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-white hover:bg-purple-100 text-purple-900 border border-purple-300 transition active:scale-95"
+                      >
+                        Editar
+                      </button>
+                    ` : ''}
+                  </div>
+                </div>
+              `;
+            }
 
             let cardBg = 'border-slate-200 bg-white';
             if (status === 'P') cardBg = 'border-emerald-200 bg-emerald-50/20';
@@ -1301,15 +2148,20 @@
                     </div>
                   </div>
 
-                  <div class="grid grid-cols-3 gap-2 sm:flex sm:items-center">
+                  <div class="grid grid-cols-2 ${hasFullAccess ? 'sm:flex' : 'sm:flex'} sm:items-center gap-2">
                     <button
                       type="button"
                       data-status="P"
                       data-student-id="${student.id}"
-                      class="status-btn flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition border active:scale-95 ${
-                        status === 'P'
-                          ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
-                          : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200'
+                      ${isWeekendISO(state.selectedDate) ? 'disabled' : ''}
+                      class="status-btn flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition border ${
+                        isWeekendISO(state.selectedDate)
+                          ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed opacity-60'
+                          : `active:scale-95 ${
+                              status === 'P'
+                                ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
+                                : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200'
+                            }`
                       }"
                     >
                       <span>Presente</span>
@@ -1319,27 +2171,43 @@
                       type="button"
                       data-status="F"
                       data-student-id="${student.id}"
-                      class="status-btn flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition border active:scale-95 ${
-                        status === 'F'
-                          ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
-                          : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200'
+                      ${isWeekendISO(state.selectedDate) ? 'disabled' : ''}
+                      class="status-btn flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition border ${
+                        isWeekendISO(state.selectedDate)
+                          ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed opacity-60'
+                          : `active:scale-95 ${
+                              status === 'F'
+                                ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
+                                : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200'
+                            }`
                       }"
                     >
                       <span>Falta</span>
                     </button>
 
-                    <button
-                      type="button"
-                      data-status="A"
-                      data-student-id="${student.id}"
-                      class="status-btn flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition border active:scale-95 ${
-                        status === 'A'
-                          ? 'bg-blue-800 text-white border-blue-800 shadow-xs'
-                          : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-blue-50 hover:text-blue-800 hover:border-blue-200'
-                      }"
-                    >
-                      <span>Atestado</span>
-                    </button>
+                    ${hasFullAccess ? `
+                      <button
+                        type="button"
+                        data-status="A"
+                        data-student-id="${student.id}"
+                        class="status-btn flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition border active:scale-95 ${
+                          status === 'A'
+                            ? 'bg-blue-800 text-white border-blue-800 shadow-xs'
+                            : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-blue-50 hover:text-blue-800 hover:border-blue-200'
+                        }"
+                      >
+                        <span>Atestado</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        data-status="T"
+                        data-student-id="${student.id}"
+                        class="status-btn flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition border active:scale-95 bg-slate-50 text-slate-600 border-slate-200 hover:bg-purple-50 hover:text-purple-800 hover:border-purple-200"
+                      >
+                        <span>Transferido</span>
+                      </button>
+                    ` : ''}
                   </div>
                 </div>
 
@@ -1349,13 +2217,15 @@
                       <strong>Observação do Atestado:</strong>
                       ${rec.note ? escapeHTML(rec.note) : '<em class="text-blue-700/70">Nenhuma observação registrada</em>'}
                     </div>
-                    <button
-                      type="button"
-                      data-edit-note="${student.id}"
-                      class="edit-note-btn shrink-0 text-xs font-bold text-blue-900 hover:text-blue-950 bg-blue-200/70 px-2.5 py-1 rounded-lg"
-                    >
-                      ${rec.note ? 'Editar obs.' : 'Adicionar obs.'}
-                    </button>
+                    ${hasFullAccess ? `
+                      <button
+                        type="button"
+                        data-edit-note="${student.id}"
+                        class="edit-note-btn shrink-0 text-xs font-bold text-blue-900 hover:text-blue-950 bg-blue-200/70 px-2.5 py-1 rounded-lg"
+                      >
+                        ${rec.note ? 'Editar obs.' : 'Adicionar obs.'}
+                      </button>
+                    ` : ''}
                   </div>
                 ` : ''}
               </div>
@@ -1418,9 +2288,14 @@
               id="btn-mark-all-present"
               type="button"
               data-class-id="${activeClass.id}"
-              class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs transition"
+              ${isWeekendISO(state.selectedDate) ? 'disabled' : ''}
+              class="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs transition ${
+                isWeekendISO(state.selectedDate)
+                  ? 'bg-slate-400 cursor-not-allowed opacity-70'
+                  : 'bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99]'
+              }"
             >
-              <span>✓ Marcar Todos Presentes</span>
+              <span>${isWeekendISO(state.selectedDate) ? 'Sem aula (Fim de semana)' : '✓ Marcar Todos Presentes'}</span>
             </button>
           </div>
         </div>
@@ -1462,7 +2337,7 @@
     }
 
     // =========================================================================
-    // 9. LÓGICA DOS MODAIS (ATESTADO, RELATÓRIO WHATSAPP E GERENCIAMENTO)
+    // 10. LÓGICA DOS MODAIS (ATESTADO, RELATÓRIO WHATSAPP E GERENCIAMENTO)
     // =========================================================================
     function openNoteModal(studentId) {
       const student = state.students.find((s) => s.id === studentId);
@@ -1482,6 +2357,28 @@
     function closeNoteModal() {
       state.activeNoteStudentId = null;
       const modal = document.getElementById('modal-note');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function openTransferModal(studentId) {
+      const student = state.students.find((s) => s.id === studentId);
+      if (!student) return;
+      const rec = state.attendanceMap[studentId] || {};
+
+      state.activeTransferStudentId = studentId;
+      document.getElementById('transfer-student-name').textContent = student.name;
+      document.getElementById('transfer-date-input').value = rec.transferDate || state.selectedDate;
+
+      const modal = document.getElementById('modal-transfer');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('transfer-date-input').focus();
+    }
+
+    function closeTransferModal() {
+      state.activeTransferStudentId = null;
+      const modal = document.getElementById('modal-transfer');
       modal.classList.add('hidden');
       modal.classList.remove('flex');
     }
@@ -1512,27 +2409,42 @@
         return;
       }
 
-      container.innerHTML = list.map((item) => `
-        <div class="p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
-          item.status === 'A' ? 'bg-blue-50/70 border-blue-200' : 'bg-rose-50/70 border-rose-200'
-        }">
-          <div>
-            <div class="flex items-center gap-2">
-              <span class="text-xs font-extrabold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">
-                ${escapeHTML(item.classInfo?.name || '')}
-              </span>
-              <span class="font-bold text-sm text-slate-800">${escapeHTML(item.student.name)}</span>
-            </div>
-            ${item.note ? `<p class="text-xs text-blue-950 mt-1 font-medium">Obs. Atestado: ${escapeHTML(item.note)}</p>` : ''}
-          </div>
+      container.innerHTML = list.map((item) => {
+        const isCert = item.status === 'A';
+        const isTrans = item.status === 'T';
+        const boxClass = isCert
+          ? 'bg-blue-50/70 border-blue-200'
+          : isTrans
+          ? 'bg-purple-50/70 border-purple-200'
+          : 'bg-rose-50/70 border-rose-200';
+        const badgeClass = isCert
+          ? 'bg-blue-800 text-white'
+          : isTrans
+          ? 'bg-purple-800 text-white'
+          : 'bg-rose-600 text-white';
+        const badgeText = isCert ? 'ATESTADO' : isTrans ? 'TRANSFERIDO' : 'FALTA';
+        const transferDateTxt = item.transferDate ? formatDateDisplay(item.transferDate).short : '';
 
-          <span class="self-start sm:self-center text-xs font-extrabold px-2.5 py-1 rounded-lg ${
-            item.status === 'A' ? 'bg-blue-800 text-white' : 'bg-rose-600 text-white'
-          }">
-            ${item.status === 'A' ? 'ATESTADO' : 'FALTA'}
-          </span>
-        </div>
-      `).join('');
+        return `
+          <div class="p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${boxClass}">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-extrabold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">
+                  ${escapeHTML(item.classInfo?.name || '')}
+                </span>
+                <span class="font-bold text-sm text-slate-800">${escapeHTML(item.student.name)}</span>
+              </div>
+              ${isTrans && transferDateTxt ? `<p class="text-xs text-purple-950 mt-1 font-medium">Data da transferência: ${escapeHTML(transferDateTxt)}</p>` : ''}
+              ${item.note ? `<p class="text-xs text-blue-950 mt-1 font-medium">Obs. Atestado: ${escapeHTML(item.note)}</p>` : ''}
+              ${item.updatedBy ? `<p class="text-[11px] text-slate-500 mt-0.5">Registrado por: ${escapeHTML(item.updatedBy)}</p>` : ''}
+            </div>
+
+            <span class="self-start sm:self-center text-xs font-extrabold px-2.5 py-1 rounded-lg ${badgeClass}">
+              ${badgeText}
+            </span>
+          </div>
+        `;
+      }).join('');
     }
 
     function copyWhatsAppSummary() {
@@ -1565,7 +2477,7 @@
         lines.push(`🎉 Nenhuma falta ou atestado registrado neste filtro!`);
       }
 
-      const text = lines.join('\n');
+      const text = lines.join(String.fromCharCode(10));
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(() => {
           showToast('Resumo copiado! Pronto para colar no WhatsApp.');
@@ -1720,10 +2632,22 @@
           </div>
         `).join('');
 
+        const leadershipInputs = state.leadership.map((lead, idx) => `
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 mb-1">${escapeHTML(lead.roleTitle || 'Gestão')}</label>
+            <input type="text" data-lead-idx="${idx}" value="${escapeHTML(lead.name)}" class="lead-name-input w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" />
+          </div>
+        `).join('');
+
         body.innerHTML = `
           <form id="form-save-team" class="space-y-6">
             <div class="space-y-2.5">
-              <h4 class="text-xs font-extrabold uppercase tracking-wider text-blue-900">Inspetoras</h4>
+              <h4 class="text-xs font-extrabold uppercase tracking-wider text-emerald-800">Direção, Coordenação e Secretaria (Acesso Total)</h4>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">${leadershipInputs}</div>
+            </div>
+
+            <div class="space-y-2.5">
+              <h4 class="text-xs font-extrabold uppercase tracking-wider text-blue-900">Letícia (Acesso Total) e Flora (Apenas Chamada)</h4>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${inspectorsInputs}</div>
             </div>
 
@@ -1743,7 +2667,6 @@
           </form>
         `;
       } else {
-        // Aba 3: Configuração da Nuvem / Firebase para uso em toda a escola na Vercel
         const savedCustom = loadCustomFirebaseConfig();
         const currentJsonText = savedCustom
           ? JSON.stringify(savedCustom, null, 2)
@@ -1802,7 +2725,6 @@
 
     function parseFirebaseConfigInput(rawText) {
       if (!rawText) return null;
-      // Aceita tanto JSON válido quanto o trecho `const firebaseConfig = { ... };` copiado do console
       let cleaned = rawText.trim();
       const objMatch = cleaned.match(/\{[\s\S]*\}/);
       if (!objMatch) return null;
@@ -1811,7 +2733,6 @@
       try {
         return JSON.parse(cleaned);
       } catch (e) {
-        // Converte chaves sem aspas e aspas simples para JSON válido
         const jsonified = cleaned
           .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
           .replace(/'/g, '"')
@@ -1821,14 +2742,76 @@
     }
 
     // =========================================================================
-    // 10. EVENT LISTENERS (DELEGAÇÃO DE EVENTOS VANILLA JS)
+    // 11. EVENT LISTENERS (DELEGAÇÃO DE EVENTOS VANILLA JS)
     // =========================================================================
     document.addEventListener('click', async (e) => {
+      // Abrir / Fechar / Confirmar modal de identificação ("Quem está fazendo a chamada?")
+      if (e.target.closest('#btn-change-who')) {
+        openWhoModal();
+        return;
+      }
+      if (e.target.closest('#btn-close-who') || e.target.closest('#btn-cancel-who')) {
+        closeWhoModal();
+        return;
+      }
+      const whoChoiceBtn = e.target.closest('.who-choice-btn');
+      if (whoChoiceBtn) {
+        const chosenName = whoChoiceBtn.dataset.whoChoice;
+        document.getElementById('who-custom-input').value = chosenName;
+
+        // Atualiza destaque visual na lista
+        document.querySelectorAll('.who-choice-btn').forEach((btn) => {
+          const isMatch = btn.dataset.whoChoice === chosenName;
+          btn.className = `who-choice-btn w-full text-left px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-between transition ${
+            isMatch
+              ? 'bg-blue-900 text-white border-blue-900 shadow-xs'
+              : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-blue-50 hover:border-blue-200'
+          }`;
+        });
+        return;
+      }
+      if (e.target.closest('#btn-confirm-who')) {
+        const chosenName = document.getElementById('who-custom-input').value.trim();
+        if (!chosenName) {
+          showToast('Selecione ou digite quem está fazendo a chamada.');
+          return;
+        }
+        const pendingFn = state.pendingActionAfterWho;
+        saveOperatorName(chosenName);
+        enforceUserAccessRules();
+        closeWhoModal();
+        renderAll();
+        showToast(`Responsável confirmado: ${chosenName}`);
+        if (pendingFn) {
+          pendingFn();
+        }
+        return;
+      }
+
       const roleBtn = e.target.closest('.role-btn');
       if (roleBtn) {
         state.activeRole = roleBtn.dataset.role;
         savePrefs();
         renderAll();
+        return;
+      }
+
+      if (e.target.closest('#btn-open-month-print')) {
+        openMonthPrintModal();
+        return;
+      }
+      if (e.target.closest('#btn-close-month-print')) {
+        closeMonthPrintModal();
+        return;
+      }
+      if (e.target.closest('#btn-download-month-html')) {
+        downloadMonthSheetFile();
+        return;
+      }
+      if (e.target.closest('#btn-trigger-print-a4')) {
+        document.body.classList.add('printing-month-sheet');
+        window.print();
+        setTimeout(() => document.body.classList.remove('printing-month-sheet'), 500);
         return;
       }
 
@@ -1838,7 +2821,14 @@
         return;
       }
       if (e.target.closest('#btn-next-day')) {
-        state.selectedDate = shiftDateISO(state.selectedDate, 1);
+        if (state.selectedDate >= state.todayDate) {
+          state.selectedDate = state.todayDate;
+          showToast('Você já está na data de hoje.');
+          renderHeaderAndControls();
+          return;
+        }
+        const candidateNext = shiftDateISO(state.selectedDate, 1);
+        state.selectedDate = candidateNext > state.todayDate ? state.todayDate : candidateNext;
         subscribeToDailyAttendance(state.selectedDate);
         return;
       }
@@ -1889,27 +2879,126 @@
         return;
       }
 
+      // Ao clicar em Presente / Falta / Atestado / Transferido, exige confirmação do responsável na 1ª ação da sessão
       const statusBtn = e.target.closest('.status-btn');
       if (statusBtn) {
         const studentId = statusBtn.dataset.studentId;
         const status = statusBtn.dataset.status;
-        const currentRec = state.attendanceMap[studentId] || {};
-        await updateStudentAttendance(studentId, status, status === 'A' ? (currentRec.note || '') : '');
-        if (status === 'A') {
-          openNoteModal(studentId);
+
+        if ((status === 'A' || status === 'T') && !isFullAccessUser()) {
+          showToast('Apenas Letícia, Erik, Gedivaldo, Fabi e Hayuri podem registrar Atestado ou Transferido.');
+          return;
         }
+
+        ensureOperatorConfirmed(async () => {
+          if (status === 'T') {
+            openTransferModal(studentId);
+            return;
+          }
+          const currentRec = state.attendanceMap[studentId] || {};
+          await updateStudentAttendance(studentId, status, status === 'A' ? (currentRec.note || '') : '', '');
+          if (status === 'A') {
+            openNoteModal(studentId);
+          }
+        });
+        return;
+      }
+
+      const editTransferBtn = e.target.closest('.edit-transfer-btn');
+      if (editTransferBtn) {
+        const stId = editTransferBtn.dataset.editTransfer;
+        ensureOperatorConfirmed(() => {
+          openTransferModal(stId);
+        });
+        return;
+      }
+
+      if (e.target.closest('#btn-close-transfer') || e.target.closest('#btn-cancel-transfer')) {
+        closeTransferModal();
+        return;
+      }
+
+      if (e.target.closest('#btn-undo-transfer')) {
+        if (state.activeTransferStudentId) {
+          const stId = state.activeTransferStudentId;
+          const prevRec = state.attendanceMap[stId] || {};
+          const startDate = prevRec.transferDate || state.selectedDate;
+
+          // Remove marcação 'T' do dia selecionado e de datas posteriores herdadas no modo local ou nuvem
+          const clearedRecord = {
+            status: '',
+            note: '',
+            transferDate: '',
+            updatedBy: getRoleLabel(),
+            updatedAt: Date.now(),
+          };
+
+          if (!state.isCloudMode) {
+            if (!state.localDb.attendanceByDate) state.localDb.attendanceByDate = {};
+            Object.keys(state.localDb.attendanceByDate).forEach((dKey) => {
+              if (dKey >= startDate && state.localDb.attendanceByDate[dKey]?.[stId]?.status === 'T') {
+                delete state.localDb.attendanceByDate[dKey][stId];
+              }
+            });
+            if (!state.localDb.attendanceByDate[state.selectedDate]) {
+              state.localDb.attendanceByDate[state.selectedDate] = {};
+            }
+            state.localDb.attendanceByDate[state.selectedDate][stId] = clearedRecord;
+            saveLocalDatabase(state.localDb);
+            subscribeToDailyAttendance(state.selectedDate);
+          } else if (state.user) {
+            const datesToClean = Object.keys(state.cloudAttendanceCache || {}).filter(
+              (dKey) => dKey >= startDate && state.cloudAttendanceCache[dKey]?.[stId]?.status === 'T'
+            );
+            if (!datesToClean.includes(state.selectedDate)) {
+              datesToClean.push(state.selectedDate);
+            }
+            for (const dKey of datesToClean) {
+              const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'daily_attendance', dKey);
+              await setDoc(
+                docRef,
+                {
+                  date: dKey,
+                  records: { [stId]: clearedRecord },
+                  lastUpdatedAt: Date.now(),
+                },
+                { merge: true }
+              );
+            }
+          }
+
+          showToast('Marcação de transferido removida!');
+        }
+        closeTransferModal();
+        return;
+      }
+
+      if (e.target.closest('#btn-save-transfer')) {
+        if (state.activeTransferStudentId) {
+          const transferDateVal = document.getElementById('transfer-date-input').value || state.selectedDate;
+          await updateStudentAttendance(state.activeTransferStudentId, 'T', '', transferDateVal);
+          showToast('Transferência registrada com a data informada!');
+        }
+        closeTransferModal();
         return;
       }
 
       const editNoteBtn = e.target.closest('.edit-note-btn');
       if (editNoteBtn) {
-        openNoteModal(editNoteBtn.dataset.editNote);
+        const stId = editNoteBtn.dataset.editNote;
+        ensureOperatorConfirmed(() => {
+          openNoteModal(stId);
+        });
         return;
       }
 
+      // Ao clicar em "Marcar Todos Presentes", também garante confirmação do responsável
       const markAllBtn = e.target.closest('#btn-mark-all-present');
       if (markAllBtn) {
-        await markClassAllPresent(markAllBtn.dataset.classId);
+        const classId = markAllBtn.dataset.classId;
+        ensureOperatorConfirmed(async () => {
+          await markClassAllPresent(classId);
+        });
         return;
       }
 
@@ -1957,6 +3046,10 @@
       }
 
       if (e.target.closest('#btn-manage-desktop') || e.target.closest('#btn-manage-mobile') || e.target.closest('#btn-empty-manage')) {
+        if (!canManageSchoolData()) {
+          showToast('Acesso restrito: apenas Letícia, Erik, Gedivaldo, Fabi e Hayuri podem alterar cadastros e configurações.');
+          return;
+        }
         const modal = document.getElementById('modal-manage');
         modal.classList.remove('hidden');
         modal.classList.add('flex');
@@ -1989,7 +3082,7 @@
       }
       if (e.target.closest('#btn-import-bulk')) {
         const textarea = document.getElementById('textarea-bulk-students');
-        const lines = textarea.value.split('\n').map((l) => l.trim()).filter((l) => l.length > 0);
+        const lines = textarea.value.split(String.fromCharCode(10)).map((l) => l.trim()).filter((l) => l.length > 0);
         if (lines.length === 0) return;
 
         try {
@@ -2075,7 +3168,6 @@
         return;
       }
 
-      // Salvar configuração do Firebase pela aba 3
       if (e.target.closest('#btn-save-cloud-config')) {
         const rawText = document.getElementById('textarea-firebase-config').value;
         try {
@@ -2104,8 +3196,18 @@
 
     document.addEventListener('change', (e) => {
       if (e.target.id === 'date-picker' && e.target.value) {
+        if (e.target.value > state.todayDate) {
+          e.target.value = state.todayDate;
+          state.selectedDate = state.todayDate;
+          showToast('Não é permitido avançar para datas futuras.');
+          subscribeToDailyAttendance(state.selectedDate);
+          return;
+        }
         state.selectedDate = e.target.value;
         subscribeToDailyAttendance(state.selectedDate);
+      }
+      if (e.target.id === 'month-print-class-select' || e.target.id === 'month-print-month-input') {
+        renderMonthPrintPreview();
       }
     });
 
@@ -2113,6 +3215,13 @@
       if (e.target.id === 'search-student-input') {
         state.searchStudent = e.target.value;
         renderAll();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'who-custom-input') {
+        e.preventDefault();
+        document.getElementById('btn-confirm-who').click();
       }
     });
 
@@ -2193,14 +3302,22 @@
           newClasses[idx] = { ...newClasses[idx], peTeacherId: sel.value };
         });
 
+        const newLeadership = [...state.leadership];
+        document.querySelectorAll('.lead-name-input').forEach((inp) => {
+          const idx = Number(inp.dataset.leadIdx);
+          newLeadership[idx] = { ...newLeadership[idx], name: inp.value.trim() || newLeadership[idx].name };
+        });
+
         state.inspectors = newInspectors;
         state.peTeachers = newPeTeachers;
         state.classesConfig = newClasses;
+        state.leadership = newLeadership;
 
         if (!state.isCloudMode) {
           state.localDb.inspectors = newInspectors;
           state.localDb.peTeachers = newPeTeachers;
           state.localDb.classes = newClasses;
+          state.localDb.leadership = newLeadership;
           saveLocalDatabase(state.localDb);
           const modal = document.getElementById('modal-manage');
           modal.classList.add('hidden');
@@ -2219,6 +3336,7 @@
               inspectors: newInspectors,
               peTeachers: newPeTeachers,
               classes: newClasses,
+              leadership: newLeadership,
               updatedAt: Date.now(),
             },
             { merge: true }
@@ -2235,14 +3353,17 @@
     });
 
     // =========================================================================
-    // 11. VERIFICAÇÃO AUTOMÁTICA DE VIRADA DE DIA E AUTENTICAÇÃO INICIAL
+    // 12. VERIFICAÇÃO AUTOMÁTICA DE VIRADA DE DIA E AUTENTICAÇÃO INICIAL
     // =========================================================================
     setInterval(() => {
       const currentToday = getTodayLocalISO();
       if (currentToday !== state.todayDate) {
         const wasOnToday = state.selectedDate === state.todayDate;
         state.todayDate = currentToday;
-        if (wasOnToday) {
+        if (state.selectedDate > currentToday) {
+          state.selectedDate = currentToday;
+          subscribeToDailyAttendance(state.selectedDate);
+        } else if (wasOnToday) {
           state.selectedDate = currentToday;
           subscribeToDailyAttendance(state.selectedDate);
         } else {
@@ -2251,12 +3372,44 @@
       }
     }, 60000);
 
+    function hideLoadingScreen() {
+      const el = document.getElementById('loading-screen');
+      if (el) el.classList.add('hidden');
+    }
+
+    function fallbackToLocalMode(reasonMsg) {
+      console.warn('Modo nuvem indisponível, ativando modo local:', reasonMsg);
+      state.isCloudMode = false;
+      setSyncStatus(false);
+      hideLoadingScreen();
+      subscribeToDailyAttendance(state.selectedDate);
+      if (reasonMsg) showToast(reasonMsg);
+    }
+
     async function bootstrap() {
-      if (!state.isCloudMode) {
-        document.getElementById('loading-screen').classList.add('hidden');
-        subscribeToDailyAttendance(state.selectedDate);
+      const safetyTimer = setTimeout(() => {
+        const loader = document.getElementById('loading-screen');
+        if (loader && !loader.classList.contains('hidden')) {
+          fallbackToLocalMode('Conexão lenta com a nuvem: aberto em modo local.');
+        }
+      }, 4500);
+
+      if (!state.isCloudMode || !auth || !db) {
+        clearTimeout(safetyTimer);
+        fallbackToLocalMode('');
+        if (!state.hasConfirmedWhoThisSession) {
+          openWhoModal();
+        }
         return;
       }
+
+      onAuthStateChanged(auth, (user) => {
+        if (user && !state.user) {
+          clearTimeout(safetyTimer);
+          state.user = user;
+          initFirestoreListeners();
+        }
+      });
 
       try {
         if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
@@ -2265,15 +3418,10 @@
           await signInAnonymously(auth);
         }
       } catch (err) {
-        console.error('Erro na autenticação:', err);
+        clearTimeout(safetyTimer);
+        console.error('Erro na autenticação Firebase:', err);
+        fallbackToLocalMode('Auth do Firebase desativado ou bloqueado: usando modo local.');
       }
-
-      onAuthStateChanged(auth, (user) => {
-        if (user && !state.user) {
-          state.user = user;
-          initFirestoreListeners();
-        }
-      });
     }
 
     bootstrap();

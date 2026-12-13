@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chamada Escolar — E.E. Marygnez Franzolin</title>
+  <link rel="stylesheet" href="./CSS/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo">MF</div>
+        <div>
+          <div class="brand-title">E.E. Marygnez Franzolin — Chamada</div>
+          <div class="brand-sub">
+            <span>1º ao 5º Ano (A Manhã / B Tarde)</span>
+            <span id="syncPill" class="sync-pill local"><span class="dot"></span><span>Modo Local</span></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button type="button" class="btn btn-sm" id="btnPrevDay" title="Dia anterior">◀</button>
+        <input type="date" id="dateInput" />
+        <button type="button" class="btn btn-sm" id="btnNextDay" title="Próximo dia">▶</button>
+
+        <select id="roleSelect" title="Perfil de acesso">
+          <option value="inspector">Inspetora</option>
+          <option value="teacher">Professora Regente</option>
+          <option value="pe">Ed. Física (Seg–Qua)</option>
+        </select>
+
+        <select id="userSelect" title="Usuário selecionado"></select>
+
+        <button type="button" class="btn btn-sm" id="btnCopySummary">Copiar Resumo</button>
+        <button type="button" class="btn btn-sm btn-primary" id="btnOpenManage">Gerenciar Turmas / Alunos</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="statusBanner" class="banner info"></div>
+    <section id="statsGrid" class="stats-grid"></section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title">Salas Disponíveis</h2>
+          <div class="panel-meta">Selecione uma turma para lançar presença, falta, atestado ou transferências.</div>
+        </div>
+      </div>
+      <div id="roomsGrid" class="rooms-grid"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title" id="activeRoomTitle">Turma</h2>
+          <div class="panel-meta" id="activeRoomMeta"></div>
+        </div>
+        <button type="button" class="btn btn-ok" id="btnMarkAllPresent">Marcar todos ativos como Presentes</button>
+      </div>
+      <div id="studentList" class="student-list"></div>
+    </section>
+  </main>
+
+  <div id="manageModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="modalTitle" class="panel-title">Gerenciar Escola, Turmas e Sincronização</h3>
+        <button type="button" class="btn btn-sm" id="btnCloseModal">Fechar</button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script type="module" src="./JS/app.js"></script>
+</body>
+</html>

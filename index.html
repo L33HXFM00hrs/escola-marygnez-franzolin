@@ -1,0 +1,2282 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chamada Digital — Escola Marygnez Franzolin</title>
+  <!-- Tailwind CSS via CDN para estilização responsiva e moderna -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fonte Inter do Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Animação suave para modais e notificações */
+    @keyframes fadeInScale {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .animate-modal {
+      animation: fadeInScale 0.18s ease-out forwards;
+    }
+    /* Oculta barra de rolagem horizontal mantendo funcionalidade */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 pb-20 min-h-screen">
+
+  <!-- NOTIFICAÇÃO TOAST FLUTUANTE -->
+  <div id="toast-container" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden pointer-events-none">
+    <div class="bg-slate-900 text-white px-5 py-3 rounded-full shadow-xl flex items-center gap-2.5 text-sm font-medium">
+      <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+      </svg>
+      <span id="toast-message">Mensagem</span>
+    </div>
+  </div>
+
+  <!-- TELA DE CARREGAMENTO INICIAL -->
+  <div id="loading-screen" class="fixed inset-0 z-50 bg-slate-50 flex flex-col items-center justify-center p-4">
+    <div class="bg-white p-8 rounded-2xl shadow-lg max-w-sm w-full text-center border border-slate-100">
+      <div class="w-16 h-16 bg-blue-900 text-white rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-md">
+        <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+          <path d="M6 12v5c3 3 9 3 12 0v-5" />
+        </svg>
+      </div>
+      <h1 class="text-xl font-extrabold text-slate-800">Escola Marygnez Franzolin</h1>
+      <p class="text-sm text-slate-500 mt-2">Conectando à chamada em tempo real...</p>
+      <div class="mt-6 flex justify-center">
+        <div class="w-7 h-7 border-4 border-blue-900 border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CABEÇALHO SUPERIOR -->
+  <header class="bg-gradient-to-r from-blue-950 via-blue-900 to-indigo-900 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 py-3.5">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <!-- Identidade da Escola + Status Tempo Real -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="bg-white/15 backdrop-blur-xs p-2.5 rounded-xl border border-white/20">
+              <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+                <path d="M6 12v5c3 3 9 3 12 0v-5" />
+              </svg>
+            </div>
+            <div>
+              <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-tight">
+                Escola Marygnez Franzolin
+              </h1>
+              <div class="flex items-center gap-2 mt-0.5">
+                <span class="inline-flex items-center gap-1.5 text-xs font-medium bg-emerald-500/25 text-emerald-100 px-2.5 py-0.5 rounded-full border border-emerald-400/30">
+                  <span id="sync-dot" class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>
+                  <span id="sync-label">Sincronizado em tempo real</span>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Botão Gerenciar Mobile -->
+          <button
+            id="btn-manage-mobile"
+            type="button"
+            class="md:hidden bg-white/15 hover:bg-white/25 active:bg-white/30 text-white p-2.5 rounded-xl border border-white/20 transition"
+            title="Gerenciar Alunos e Equipe"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Seletor de Data (Atualizado automaticamente + Navegação dias anteriores) -->
+        <div class="flex items-center justify-between sm:justify-end gap-2 bg-blue-950/60 p-1.5 rounded-xl border border-white/15">
+          <button
+            id="btn-prev-day"
+            type="button"
+            class="p-2 hover:bg-white/15 rounded-lg transition active:scale-95"
+            title="Dia anterior"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+
+          <div class="flex items-center gap-2 px-1">
+            <div class="text-center">
+              <div class="flex items-center justify-center gap-1.5">
+                <input
+                  id="date-picker"
+                  type="date"
+                  class="bg-transparent text-white font-bold text-sm sm:text-base focus:outline-none cursor-pointer [color-scheme:dark]"
+                />
+                <span id="date-badge" class="text-[10px] uppercase tracking-wider font-bold bg-emerald-500 text-white px-2 py-0.5 rounded-md">
+                  Hoje
+                </span>
+              </div>
+              <p id="date-weekday-display" class="text-[11px] text-blue-200 font-medium">
+                Carregando data...
+              </p>
+            </div>
+          </div>
+
+          <button
+            id="btn-next-day"
+            type="button"
+            class="p-2 hover:bg-white/15 rounded-lg transition active:scale-95"
+            title="Próximo dia"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+
+          <button
+            id="btn-go-today"
+            type="button"
+            class="hidden ml-1 px-2.5 py-1.5 bg-white text-blue-900 hover:bg-blue-50 text-xs font-bold rounded-lg shadow-sm transition"
+          >
+            Ir para Hoje
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- BARRA DE PERFIS DE ACESSO RÁPIDO -->
+  <div class="bg-white border-b border-slate-200 shadow-xs">
+    <div class="max-w-6xl mx-auto px-4 py-3">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <!-- Botões de Perfil -->
+        <div class="grid grid-cols-3 gap-2 sm:flex sm:items-center" id="role-buttons-container">
+          <button
+            type="button"
+            data-role="inspector"
+            class="role-btn flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition border bg-blue-900 text-white border-blue-900 shadow-xs"
+          >
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+            </svg>
+            <span>Inspetoras</span>
+          </button>
+
+          <button
+            type="button"
+            data-role="teacher"
+            class="role-btn flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition border bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+          >
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+            <span>Professoras</span>
+          </button>
+
+          <button
+            type="button"
+            data-role="pe"
+            class="role-btn flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition border bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+          >
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+            <span>Ed. Física</span>
+          </button>
+        </div>
+
+        <!-- Botões de Ação Global -->
+        <div class="flex items-center gap-2">
+          <button
+            id="btn-open-report"
+            type="button"
+            class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-3.5 py-2.5 bg-amber-50 text-amber-900 hover:bg-amber-100 border border-amber-200 rounded-xl text-xs sm:text-sm font-bold transition"
+          >
+            <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+            </svg>
+            <span>Resumo Faltas/Atestados</span>
+            <span id="report-badge-count" class="hidden bg-amber-600 text-white text-xs px-1.5 py-0.5 rounded-full">0</span>
+          </button>
+
+          <button
+            id="btn-manage-desktop"
+            type="button"
+            class="hidden md:inline-flex items-center gap-2 px-3.5 py-2.5 bg-slate-800 text-white hover:bg-slate-700 rounded-xl text-sm font-bold transition shadow-xs"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+            </svg>
+            <span>Gerenciar Alunos / Turmas</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTEÚDO PRINCIPAL DINÂMICO -->
+  <main class="max-w-6xl mx-auto px-4 pt-5 space-y-6">
+    <!-- ALERTA PARA EDIÇÃO DE DATA ANTERIOR -->
+    <div id="past-date-banner" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <svg class="w-5 h-5 text-amber-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+        <p id="past-date-text" class="text-xs sm:text-sm text-amber-900">
+          Você está visualizando/editando uma data anterior.
+        </p>
+      </div>
+      <button
+        id="btn-banner-today"
+        type="button"
+        class="shrink-0 text-xs font-bold text-amber-800 underline hover:text-amber-950"
+      >
+        Voltar para hoje
+      </button>
+    </div>
+
+    <!-- ÁREA RENDERIZADA PELO JAVASCRIPT -->
+    <div id="app-content" class="space-y-6"></div>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: OBSERVAÇÃO DE ATESTADO MÉDICO                                -->
+  <!-- ===================================================================== -->
+  <div id="modal-note" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 space-y-4 animate-modal">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2 text-blue-900">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          <h3 class="font-extrabold text-base">Observação do Atestado</h3>
+        </div>
+        <button id="btn-close-note" type="button" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <p class="text-sm text-slate-600">
+        Aluno(a): <strong id="note-student-name" class="text-slate-800">Nome do Aluno</strong>
+      </p>
+
+      <!-- Sugestões rápidas -->
+      <div class="flex flex-wrap gap-1.5" id="note-presets">
+        <button type="button" class="preset-note-btn text-xs bg-blue-50 hover:bg-blue-100 text-blue-900 border border-blue-200 px-2.5 py-1 rounded-lg font-medium transition">Atestado médico (1 dia)</button>
+        <button type="button" class="preset-note-btn text-xs bg-blue-50 hover:bg-blue-100 text-blue-900 border border-blue-200 px-2.5 py-1 rounded-lg font-medium transition">Atestado médico (2 dias)</button>
+        <button type="button" class="preset-note-btn text-xs bg-blue-50 hover:bg-blue-100 text-blue-900 border border-blue-200 px-2.5 py-1 rounded-lg font-medium transition">Atestado médico (3 dias)</button>
+        <button type="button" class="preset-note-btn text-xs bg-blue-50 hover:bg-blue-100 text-blue-900 border border-blue-200 px-2.5 py-1 rounded-lg font-medium transition">Entregue na secretaria</button>
+        <button type="button" class="preset-note-btn text-xs bg-blue-50 hover:bg-blue-100 text-blue-900 border border-blue-200 px-2.5 py-1 rounded-lg font-medium transition">Consulta odontológica</button>
+      </div>
+
+      <div>
+        <label for="note-input" class="block text-xs font-bold text-slate-500 mb-1">
+          Detalhes do atestado (visível para inspetoras e professores):
+        </label>
+        <input
+          id="note-input"
+          type="text"
+          placeholder="Ex: Atestado médico de 2 dias entregue à inspetora..."
+          class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-800"
+        />
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button id="btn-cancel-note" type="button" class="px-4 py-2 text-sm font-bold text-slate-600 hover:bg-slate-100 rounded-xl">
+          Fechar
+        </button>
+        <button id="btn-save-note" type="button" class="px-4 py-2 text-sm font-bold bg-blue-900 hover:bg-blue-800 text-white rounded-xl shadow-xs">
+          Salvar Atestado
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: RELATÓRIO DE FALTAS E ATESTADOS (WHATSAPP)                   -->
+  <!-- ===================================================================== -->
+  <div id="modal-report" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[88vh] flex flex-col shadow-2xl border border-slate-200 animate-modal">
+      <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 id="report-modal-title" class="text-lg font-extrabold text-slate-800">
+            Resumo de Faltas e Atestados
+          </h3>
+          <p id="report-modal-subtitle" class="text-xs text-slate-500">Escola Marygnez Franzolin</p>
+        </div>
+        <button id="btn-close-report" type="button" class="p-2 text-slate-400 hover:text-slate-600 rounded-xl">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="px-5 py-3 bg-slate-50 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5" id="report-period-filters">
+          <button type="button" data-period="all" class="report-period-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-900 text-white">Toda a Escola</button>
+          <button type="button" data-period="Manhã" class="report-period-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-600 border border-slate-200">Manhã (A)</button>
+          <button type="button" data-period="Tarde" class="report-period-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-600 border border-slate-200">Tarde (B)</button>
+        </div>
+
+        <button
+          id="btn-copy-whatsapp"
+          type="button"
+          class="inline-flex items-center gap-2 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs transition"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+          </svg>
+          <span id="copy-whatsapp-text">Copiar Resumo do Dia (WhatsApp)</span>
+        </button>
+      </div>
+
+      <div id="report-list-container" class="p-5 overflow-y-auto space-y-2.5 flex-1"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: GERENCIAR ALUNOS E EQUIPE ESCOLAR                            -->
+  <!-- ===================================================================== -->
+  <div id="modal-manage" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 animate-modal">
+      <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-800">
+            Gerenciar Alunos e Equipe Escolar
+          </h3>
+          <p class="text-xs text-slate-500">
+            Todas as alterações são sincronizadas na hora com todos os celulares e computadores.
+          </p>
+        </div>
+        <button id="btn-close-manage" type="button" class="p-2 text-slate-400 hover:text-slate-600 rounded-xl">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Abas do Modal -->
+      <div class="px-5 pt-3 bg-slate-50 border-b border-slate-200 flex flex-wrap gap-2">
+        <button
+          type="button"
+          data-manage-tab="students"
+          class="manage-tab-btn px-4 py-2.5 text-xs sm:text-sm font-bold rounded-t-xl border-t border-x transition bg-white text-blue-900 border-slate-200 -mb-px"
+        >
+          1. Lista de Alunos por Sala
+        </button>
+        <button
+          type="button"
+          data-manage-tab="teachers"
+          class="manage-tab-btn px-4 py-2.5 text-xs sm:text-sm font-bold rounded-t-xl border-t border-x transition bg-transparent text-slate-500 border-transparent hover:text-slate-700"
+        >
+          2. Nomes das Professoras e Ed. Física
+        </button>
+        <button
+          type="button"
+          data-manage-tab="cloud"
+          class="manage-tab-btn px-4 py-2.5 text-xs sm:text-sm font-bold rounded-t-xl border-t border-x transition bg-transparent text-slate-500 border-transparent hover:text-slate-700"
+        >
+          3. Nuvem / Vercel (Firebase)
+        </button>
+      </div>
+
+      <div id="manage-modal-body" class="p-5 overflow-y-auto flex-1 space-y-5"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- SCRIPT PRINCIPAL: JAVASCRIPT PURO (VANILLA ES6+) + FIREBASE FIRESTORE -->
+  <!-- ===================================================================== -->
+  <script type="module">
+    import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+    import { 
+      getAuth, 
+      signInAnonymously, 
+      signInWithCustomToken, 
+      onAuthStateChanged 
+    } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+    import { 
+      getFirestore, 
+      doc, 
+      setDoc, 
+      onSnapshot, 
+      collection, 
+      writeBatch 
+    } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+
+    // =========================================================================
+    // 1. RESOLUÇÃO DA CONFIGURAÇÃO DO FIREBASE (AMBIENTE, MODAL OU MODO LOCAL)
+    // =========================================================================
+    const CUSTOM_CONFIG_STORAGE_KEY = 'mf_firebase_config_v1';
+    const LOCAL_DB_STORAGE_KEY = 'mf_local_database_v1';
+
+    function loadCustomFirebaseConfig() {
+      try {
+        const raw = localStorage.getItem(CUSTOM_CONFIG_STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.apiKey && parsed.projectId) {
+          return parsed;
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function resolveFirebaseConfig() {
+      const customCfg = loadCustomFirebaseConfig();
+      if (customCfg) {
+        return { config: customCfg, source: 'custom' };
+      }
+      if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+        try {
+          const envCfg = JSON.parse(__firebase_config);
+          if (envCfg && envCfg.apiKey && envCfg.projectId) {
+            return { config: envCfg, source: 'environment' };
+          }
+        } catch (e) {}
+      }
+      return { config: null, source: 'local' };
+    }
+
+    const resolved = resolveFirebaseConfig();
+    let app = null;
+    let auth = null;
+    let db = null;
+    let isCloudMode = false;
+
+    if (resolved.config) {
+      try {
+        app = getApps().length ? getApps()[0] : initializeApp(resolved.config, 'marygnez_cloud');
+        auth = getAuth(app);
+        db = getFirestore(app);
+        isCloudMode = true;
+      } catch (err) {
+        console.error('Erro ao inicializar Firebase, usando modo local:', err);
+        isCloudMode = false;
+      }
+    }
+
+    const appId = (resolved.config && resolved.config.projectId)
+      ? `marygnez-${resolved.config.projectId}`
+      : (typeof __app_id !== 'undefined' ? __app_id : 'marygnez-franzolin-app');
+
+    // =========================================================================
+    // 2. DADOS INICIAIS DA ESCOLA MARYGNEZ FRANZOLIN
+    // =========================================================================
+    const DEFAULT_CLASSES = [
+      { id: '1A', name: '1º Ano A', period: 'Manhã', teacher: 'Profª Ana Paula', peTeacherId: 'pe1' },
+      { id: '2A', name: '2º Ano A', period: 'Manhã', teacher: 'Profª Beatriz', peTeacherId: 'pe1' },
+      { id: '3A', name: '3º Ano A', period: 'Manhã', teacher: 'Profª Camila', peTeacherId: 'pe1' },
+      { id: '4A', name: '4º Ano A', period: 'Manhã', teacher: 'Profª Daniela', peTeacherId: 'pe1' },
+      { id: '5A', name: '5º Ano A', period: 'Manhã', teacher: 'Profª Eduarda', peTeacherId: 'pe1' },
+      { id: '1B', name: '1º Ano B', period: 'Tarde', teacher: 'Profª Fernanda', peTeacherId: 'pe2' },
+      { id: '2B', name: '2º Ano B', period: 'Tarde', teacher: 'Profª Gabriela', peTeacherId: 'pe2' },
+      { id: '3B', name: '3º Ano B', period: 'Tarde', teacher: 'Profª Helena', peTeacherId: 'pe2' },
+      { id: '4B', name: '4º Ano B', period: 'Tarde', teacher: 'Profª Isabela', peTeacherId: 'pe2' },
+      { id: '5B', name: '5º Ano B', period: 'Tarde', teacher: 'Profª Juliana', peTeacherId: 'pe2' },
+    ];
+
+    const DEFAULT_PE_TEACHERS = [
+      { id: 'pe1', name: 'Prof. Ricardo (Ed. Física 1)', period: 'Manhã' },
+      { id: 'pe2', name: 'Profª Mariana (Ed. Física 2)', period: 'Tarde' },
+    ];
+
+    const DEFAULT_INSPECTORS = [
+      { id: 'insp1', name: 'Letícia (Inspetora)' },
+      { id: 'insp2', name: 'Inspetora 2' },
+    ];
+
+    const SAMPLE_STUDENTS_BY_CLASS = {
+      '1A': ['Alice Oliveira', 'Arthur Santos', 'Bernardo Lima', 'Cecília Costa', 'Davi Souza'],
+      '2A': ['Enzo Gabriel', 'Helena Rodrigues', 'Heitor Almeida', 'Isabella Pereira', 'João Miguel'],
+      '3A': ['Laura Ferreira', 'Lorenzo Alves', 'Manuela Gomes', 'Matheus Ribeiro', 'Valentina Martins'],
+      '4A': ['Miguel Carvalho', 'Sophia Rocha', 'Pedro Henrique', 'Sophia Barbosa', 'Lucas Dias'],
+      '5A': ['Gabriel Nascimento', 'Maria Clara', 'Rafael Araújo', 'Júlia Fernandes', 'Guilherme Melo'],
+      '1B': ['Antonella Castro', 'Benício Cardoso', 'Elisa Correia', 'Gael Teixeira', 'Lívia Mendes'],
+      '2B': ['Joaquim Moreira', 'Lorena Nunes', 'Nicolas Vieira', 'Maitê Monteiro', 'Samuel Cavalcanti'],
+      '3B': ['Theo Freitas', 'Maria Luiza', 'Isaac Pinto', 'Beatriz Moura', 'Caio Campos'],
+      '4B': ['Daniel Batista', 'Clara Duarte', 'Emanuel Freitas', 'Esther Ramos', 'Henrique Azevedo'],
+      '5B': ['Leonardo Cunha', 'Yasmin Rezende', 'Murilo Farias', 'Sarah Guimarães', 'Vitor Hugo'],
+    };
+
+    function buildDefaultStudentsList() {
+      const list = [];
+      Object.entries(SAMPLE_STUDENTS_BY_CLASS).forEach(([classId, names]) => {
+        names.forEach((name, idx) => {
+          list.push({
+            id: `${classId}_st_${idx + 1}`,
+            name,
+            classId,
+            active: true,
+            createdAt: Date.now() + idx,
+          });
+        });
+      });
+      list.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+      return list;
+    }
+
+    // =========================================================================
+    // 3. ESTADO GLOBAL DA APLICAÇÃO E FALLBACK LOCAL
+    // =========================================================================
+    function getTodayLocalISO() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function loadSavedPrefs() {
+      try {
+        const raw = localStorage.getItem('mf_chamada_prefs');
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return {};
+    }
+
+    function loadLocalDatabase() {
+      try {
+        const raw = localStorage.getItem(LOCAL_DB_STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return {
+        classes: [...DEFAULT_CLASSES],
+        peTeachers: [...DEFAULT_PE_TEACHERS],
+        inspectors: [...DEFAULT_INSPECTORS],
+        students: buildDefaultStudentsList(),
+        attendanceByDate: {},
+      };
+    }
+
+    function saveLocalDatabase(localDb) {
+      try {
+        localStorage.setItem(LOCAL_DB_STORAGE_KEY, JSON.stringify(localDb));
+      } catch (e) {}
+    }
+
+    const savedPrefs = loadSavedPrefs();
+    const initialLocalDb = loadLocalDatabase();
+
+    const state = {
+      user: null,
+      isCloudMode,
+      configSource: resolved.source,
+      todayDate: getTodayLocalISO(),
+      selectedDate: getTodayLocalISO(),
+      activeRole: savedPrefs.activeRole || 'inspector', // 'inspector' | 'teacher' | 'pe'
+      selectedClassId: savedPrefs.selectedClassId || '1A',
+      selectedPeId: savedPrefs.selectedPeId || 'pe1',
+      periodFilter: 'all', // 'all' | 'Manhã' | 'Tarde'
+      searchStudent: '',
+      classesConfig: initialLocalDb.classes || [...DEFAULT_CLASSES],
+      peTeachers: initialLocalDb.peTeachers || [...DEFAULT_PE_TEACHERS],
+      inspectors: initialLocalDb.inspectors || [...DEFAULT_INSPECTORS],
+      students: initialLocalDb.students || buildDefaultStudentsList(),
+      attendanceMap: (initialLocalDb.attendanceByDate && initialLocalDb.attendanceByDate[getTodayLocalISO()]) || {},
+      localDb: initialLocalDb,
+      unsubAttendance: null,
+      activeNoteStudentId: null,
+      manageTab: 'students',
+      manageClassId: '1A',
+      isBulkMode: false,
+      editingStudentId: null,
+    };
+
+    function savePrefs() {
+      try {
+        localStorage.setItem('mf_chamada_prefs', JSON.stringify({
+          activeRole: state.activeRole,
+          selectedClassId: state.selectedClassId,
+          selectedPeId: state.selectedPeId,
+        }));
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 4. UTILITÁRIOS DE DATA, SEGURANÇA HTML E UI
+    // =========================================================================
+    function escapeHTML(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function shiftDateISO(dateISO, deltaDays) {
+      const [y, m, d] = dateISO.split('-').map(Number);
+      const date = new Date(y, m - 1, d);
+      date.setDate(date.getDate() + deltaDays);
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    }
+
+    function formatDateDisplay(dateISO) {
+      const [y, m, d] = dateISO.split('-').map(Number);
+      const date = new Date(y, m - 1, d);
+      const daysOfWeek = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
+      return {
+        short: `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y}`,
+        weekday: daysOfWeek[date.getDay()],
+        dayIndex: date.getDay(), // 0=Dom, 1=Seg, 2=Ter, 3=Qua, 4=Qui, 5=Sex, 6=Sab
+      };
+    }
+
+    let toastTimeout = null;
+    function showToast(msg) {
+      const container = document.getElementById('toast-container');
+      const label = document.getElementById('toast-message');
+      label.textContent = msg;
+      container.classList.remove('hidden');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        container.classList.add('hidden');
+      }, 3200);
+    }
+
+    function setSyncStatus(isSyncing) {
+      const dot = document.getElementById('sync-dot');
+      const label = document.getElementById('sync-label');
+      if (!state.isCloudMode) {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-300';
+        label.textContent = 'Modo Local (Configure a nuvem na aba 3)';
+        return;
+      }
+      if (isSyncing) {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-300 animate-ping';
+        label.textContent = 'Sincronizando...';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-300 animate-pulse';
+        label.textContent = 'Sincronizado em tempo real';
+      }
+    }
+
+    // =========================================================================
+    // 5. CONEXÃO EM TEMPO REAL COM FIRESTORE + FALLBACK LOCAL
+    // =========================================================================
+    function subscribeToDailyAttendance(dateISO) {
+      if (!state.isCloudMode || !state.user) {
+        state.attendanceMap = (state.localDb.attendanceByDate && state.localDb.attendanceByDate[dateISO]) || {};
+        setSyncStatus(false);
+        renderAll();
+        return;
+      }
+
+      if (state.unsubAttendance) {
+        state.unsubAttendance();
+      }
+      setSyncStatus(true);
+
+      const attendanceDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'daily_attendance', dateISO);
+      state.unsubAttendance = onSnapshot(
+        attendanceDocRef,
+        (docSnap) => {
+          if (docSnap.exists()) {
+            state.attendanceMap = docSnap.data().records || {};
+          } else {
+            state.attendanceMap = {};
+          }
+          setSyncStatus(false);
+          renderAll();
+        },
+        (err) => {
+          console.error('Erro ao escutar chamada:', err);
+          setSyncStatus(false);
+        }
+      );
+    }
+
+    function initFirestoreListeners() {
+      if (!state.isCloudMode || !state.user) {
+        document.getElementById('loading-screen').classList.add('hidden');
+        subscribeToDailyAttendance(state.selectedDate);
+        return;
+      }
+
+      // 1. Configurações das turmas e professores
+      const configDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'school_settings', 'main');
+      onSnapshot(
+        configDocRef,
+        async (snap) => {
+          if (snap.exists()) {
+            const data = snap.data();
+            if (data.classes) state.classesConfig = data.classes;
+            if (data.peTeachers) state.peTeachers = data.peTeachers;
+            if (data.inspectors) state.inspectors = data.inspectors;
+            renderAll();
+          } else {
+            try {
+              await setDoc(configDocRef, {
+                classes: DEFAULT_CLASSES,
+                peTeachers: DEFAULT_PE_TEACHERS,
+                inspectors: DEFAULT_INSPECTORS,
+                initializedAt: Date.now(),
+              });
+            } catch (err) {
+              console.error('Erro ao inicializar configurações:', err);
+            }
+          }
+        },
+        (err) => console.error('Erro configurações:', err)
+      );
+
+      // 2. Lista de alunos da escola
+      const studentsColRef = collection(db, 'artifacts', appId, 'public', 'data', 'students');
+      onSnapshot(
+        studentsColRef,
+        async (snapshot) => {
+          if (snapshot.empty) {
+            try {
+              const batch = writeBatch(db);
+              buildDefaultStudentsList().forEach((st) => {
+                const stRef = doc(db, 'artifacts', appId, 'public', 'data', 'students', st.id);
+                batch.set(stRef, st);
+              });
+              await batch.commit();
+            } catch (err) {
+              console.error('Erro ao criar alunos iniciais:', err);
+            }
+          } else {
+            const loaded = [];
+            snapshot.forEach((docSnap) => {
+              const data = docSnap.data();
+              if (data.active !== false) {
+                loaded.push({ id: docSnap.id, ...data });
+              }
+            });
+            loaded.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+            state.students = loaded;
+          }
+
+          document.getElementById('loading-screen').classList.add('hidden');
+          renderAll();
+        },
+        (err) => {
+          console.error('Erro ao escutar alunos:', err);
+          document.getElementById('loading-screen').classList.add('hidden');
+        }
+      );
+
+      // 3. Chamada do dia selecionado
+      subscribeToDailyAttendance(state.selectedDate);
+    }
+
+    // =========================================================================
+    // 6. AÇÕES DE ATUALIZAÇÃO DA CHAMADA E CADASTROS
+    // =========================================================================
+    function getRoleLabel() {
+      if (state.activeRole === 'inspector') return 'Inspetoria';
+      if (state.activeRole === 'pe') {
+        const pe = state.peTeachers.find((p) => p.id === state.selectedPeId);
+        return pe ? pe.name : 'Ed. Física';
+      }
+      const cls = state.classesConfig.find((c) => c.id === state.selectedClassId);
+      return cls ? `${cls.teacher} (${cls.name})` : 'Professora';
+    }
+
+    async function updateStudentAttendance(studentId, status, note = null) {
+      const currentRecord = state.attendanceMap[studentId] || {};
+      const finalNote = note !== null ? note : (status === 'A' ? (currentRecord.note || '') : '');
+
+      const updatedRecord = {
+        status,
+        note: finalNote,
+        updatedBy: getRoleLabel(),
+        updatedAt: Date.now(),
+      };
+
+      state.attendanceMap[studentId] = updatedRecord;
+
+      if (!state.isCloudMode) {
+        if (!state.localDb.attendanceByDate) state.localDb.attendanceByDate = {};
+        if (!state.localDb.attendanceByDate[state.selectedDate]) state.localDb.attendanceByDate[state.selectedDate] = {};
+        state.localDb.attendanceByDate[state.selectedDate][studentId] = updatedRecord;
+        saveLocalDatabase(state.localDb);
+        renderAll();
+        return;
+      }
+
+      if (!state.user) return;
+      renderAll();
+
+      try {
+        const attendanceDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'daily_attendance', state.selectedDate);
+        await setDoc(
+          attendanceDocRef,
+          {
+            date: state.selectedDate,
+            records: { [studentId]: updatedRecord },
+            lastUpdatedAt: Date.now(),
+          },
+          { merge: true }
+        );
+      } catch (err) {
+        console.error('Erro ao salvar chamada:', err);
+        showToast('Erro de conexão ao salvar. Tente novamente.');
+      }
+    }
+
+    async function markClassAllPresent(classId) {
+      const classStudents = state.students.filter((s) => s.classId === classId);
+      if (classStudents.length === 0) return;
+
+      const updates = {};
+      const roleLabel = getRoleLabel();
+      const now = Date.now();
+
+      classStudents.forEach((st) => {
+        updates[st.id] = {
+          status: 'P',
+          note: '',
+          updatedBy: roleLabel,
+          updatedAt: now,
+        };
+        state.attendanceMap[st.id] = updates[st.id];
+      });
+
+      if (!state.isCloudMode) {
+        if (!state.localDb.attendanceByDate) state.localDb.attendanceByDate = {};
+        state.localDb.attendanceByDate[state.selectedDate] = {
+          ...(state.localDb.attendanceByDate[state.selectedDate] || {}),
+          ...updates,
+        };
+        saveLocalDatabase(state.localDb);
+        renderAll();
+        showToast(`Todos os ${classStudents.length} alunos marcados como Presentes!`);
+        return;
+      }
+
+      if (!state.user) return;
+      renderAll();
+
+      try {
+        const attendanceDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'daily_attendance', state.selectedDate);
+        await setDoc(
+          attendanceDocRef,
+          {
+            date: state.selectedDate,
+            records: updates,
+            lastUpdatedAt: now,
+          },
+          { merge: true }
+        );
+        showToast(`Todos os ${classStudents.length} alunos marcados como Presentes!`);
+      } catch (err) {
+        console.error('Erro ao marcar todos presentes:', err);
+        showToast('Erro ao atualizar turma.');
+      }
+    }
+
+    async function persistStudentsMutation(mutatorFn, successMessage) {
+      if (!state.isCloudMode) {
+        const currentList = [...(state.localDb.students || [])];
+        const nextList = mutatorFn(currentList);
+        state.localDb.students = nextList;
+        saveLocalDatabase(state.localDb);
+        state.students = nextList
+          .filter((s) => s.active !== false)
+          .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+        renderAll();
+        if (successMessage) showToast(successMessage);
+        return;
+      }
+
+      if (!state.user) return;
+      await mutatorFn(db, appId);
+      if (successMessage) showToast(successMessage);
+    }
+
+    // =========================================================================
+    // 7. CÁLCULOS E ESTATÍSTICAS
+    // =========================================================================
+    function getSchoolStats() {
+      let total = state.students.length;
+      let present = 0;
+      let absent = 0;
+      let certificate = 0;
+      let pending = 0;
+
+      state.students.forEach((st) => {
+        const rec = state.attendanceMap[st.id];
+        if (!rec || !rec.status) pending++;
+        else if (rec.status === 'P') present++;
+        else if (rec.status === 'F') absent++;
+        else if (rec.status === 'A') certificate++;
+      });
+
+      return { total, present, absent, certificate, pending };
+    }
+
+    function getClassStats(classId) {
+      const clsStudents = state.students.filter((s) => s.classId === classId);
+      let present = 0;
+      let absent = 0;
+      let certificate = 0;
+      let pending = 0;
+
+      clsStudents.forEach((st) => {
+        const rec = state.attendanceMap[st.id];
+        if (!rec || !rec.status) pending++;
+        else if (rec.status === 'P') present++;
+        else if (rec.status === 'F') absent++;
+        else if (rec.status === 'A') certificate++;
+      });
+
+      let statusLabel = 'Pendente';
+      if (clsStudents.length > 0 && pending === 0) statusLabel = 'Concluída';
+      else if (pending < clsStudents.length) statusLabel = 'Parcial';
+
+      return {
+        total: clsStudents.length,
+        present,
+        absent,
+        certificate,
+        pending,
+        isComplete: clsStudents.length > 0 && pending === 0,
+        statusLabel,
+      };
+    }
+
+    function getDailyAbsencesReport(filterPeriod = 'all') {
+      const list = [];
+      state.students.forEach((st) => {
+        const rec = state.attendanceMap[st.id];
+        if (rec && (rec.status === 'F' || rec.status === 'A')) {
+          const cls = state.classesConfig.find((c) => c.id === st.classId);
+          if (filterPeriod === 'all' || (cls && cls.period === filterPeriod)) {
+            list.push({
+              student: st,
+              classInfo: cls,
+              status: rec.status,
+              note: rec.note || '',
+            });
+          }
+        }
+      });
+      list.sort((a, b) => {
+        const cA = a.classInfo?.id || '';
+        const cB = b.classInfo?.id || '';
+        if (cA !== cB) return cA.localeCompare(cB);
+        return a.student.name.localeCompare(b.student.name, 'pt-BR');
+      });
+      return list;
+    }
+
+    // =========================================================================
+    // 8. RENDERIZAÇÃO DA INTERFACE
+    // =========================================================================
+    function renderHeaderAndControls() {
+      const dateInfo = formatDateDisplay(state.selectedDate);
+      const isToday = state.selectedDate === state.todayDate;
+
+      document.getElementById('date-picker').value = state.selectedDate;
+      document.getElementById('date-weekday-display').textContent = `${dateInfo.short} • ${dateInfo.weekday}`;
+
+      const badge = document.getElementById('date-badge');
+      const btnToday = document.getElementById('btn-go-today');
+      const pastBanner = document.getElementById('past-date-banner');
+
+      if (isToday) {
+        badge.textContent = 'Hoje';
+        badge.className = 'text-[10px] uppercase tracking-wider font-bold bg-emerald-500 text-white px-2 py-0.5 rounded-md';
+        btnToday.classList.add('hidden');
+        pastBanner.classList.add('hidden');
+      } else {
+        badge.textContent = 'Anterior';
+        badge.className = 'text-[10px] uppercase tracking-wider font-bold bg-amber-400 text-slate-900 px-2 py-0.5 rounded-md';
+        btnToday.classList.remove('hidden');
+        pastBanner.classList.remove('hidden');
+        document.getElementById('past-date-text').innerHTML = `Você está visualizando/editando a chamada de uma data anterior: <strong>${dateInfo.short} (${dateInfo.weekday})</strong>. Qualquer alteração será salva neste dia.`;
+      }
+
+      document.querySelectorAll('.role-btn').forEach((btn) => {
+        const role = btn.dataset.role;
+        if (role === state.activeRole) {
+          btn.className = 'role-btn flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition border bg-blue-900 text-white border-blue-900 shadow-xs';
+        } else {
+          btn.className = 'role-btn flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition border bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100';
+        }
+      });
+
+      const schoolStats = getSchoolStats();
+      const totalOut = schoolStats.absent + schoolStats.certificate;
+      const reportBadge = document.getElementById('report-badge-count');
+      if (totalOut > 0) {
+        reportBadge.textContent = totalOut;
+        reportBadge.classList.remove('hidden');
+      } else {
+        reportBadge.classList.add('hidden');
+      }
+    }
+
+    function renderInspectorView() {
+      const dateInfo = formatDateDisplay(state.selectedDate);
+      const stats = getSchoolStats();
+      const displayedClasses = state.classesConfig.filter((cls) =>
+        state.periodFilter === 'all' ? true : cls.period === state.periodFilter
+      );
+
+      const cardsHTML = displayedClasses.map((cls) => {
+        const st = getClassStats(cls.id);
+        const isMorning = cls.period === 'Manhã';
+        return `
+          <button
+            type="button"
+            data-open-class="${cls.id}"
+            class="open-class-card text-left bg-white rounded-2xl p-4 border transition-all hover:shadow-md active:scale-[0.99] flex flex-col justify-between ${
+              st.isComplete ? 'border-emerald-300 ring-1 ring-emerald-100' : 'border-slate-200 hover:border-blue-400'
+            }"
+          >
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-md ${
+                  isMorning ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-blue-900'
+                }">
+                  ${cls.period}
+                </span>
+                <span class="text-[11px] font-bold ${
+                  st.statusLabel === 'Concluída'
+                    ? 'text-emerald-600'
+                    : st.statusLabel === 'Parcial'
+                    ? 'text-amber-600'
+                    : 'text-slate-400'
+                }">
+                  ${st.statusLabel}
+                </span>
+              </div>
+
+              <h3 class="text-lg font-extrabold text-slate-800 mt-2">${escapeHTML(cls.name)}</h3>
+              <p class="text-xs text-slate-500 truncate">${escapeHTML(cls.teacher)}</p>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold">
+              <span class="text-emerald-600" title="Presentes">P: ${st.present}</span>
+              <span class="text-rose-600" title="Faltas">F: ${st.absent}</span>
+              <span class="text-blue-700" title="Atestados">A: ${st.certificate}</span>
+              <span class="text-slate-400 font-normal">(${st.total})</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      return `
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-0.5 bg-blue-100 text-blue-900 text-xs font-bold rounded-full">
+                Painel da Inspetoria
+              </span>
+              <span class="text-xs text-slate-500 font-medium">
+                ${state.inspectors.map((i) => escapeHTML(i.name)).join(' • ')}
+              </span>
+            </div>
+            <h2 class="text-lg sm:text-xl font-bold text-slate-800 mt-1">
+              Acompanhamento Geral — ${dateInfo.short}
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-500">
+              Clique em qualquer sala abaixo para abrir a chamada, lançar atestados ou conferir presença.
+            </p>
+          </div>
+
+          <div class="flex items-center bg-slate-100 p-1 rounded-xl self-start sm:self-center">
+            <button type="button" data-filter-period="all" class="filter-period-btn px-3 py-1.5 rounded-lg text-xs font-bold transition ${state.periodFilter === 'all' ? 'bg-white text-slate-800 shadow-xs' : 'text-slate-500 hover:text-slate-700'}">
+              Todas (10)
+            </button>
+            <button type="button" data-filter-period="Manhã" class="filter-period-btn px-3 py-1.5 rounded-lg text-xs font-bold transition ${state.periodFilter === 'Manhã' ? 'bg-white text-amber-700 shadow-xs' : 'text-slate-500 hover:text-slate-700'}">
+              Manhã (A)
+            </button>
+            <button type="button" data-filter-period="Tarde" class="filter-period-btn px-3 py-1.5 rounded-lg text-xs font-bold transition ${state.periodFilter === 'Tarde' ? 'bg-white text-blue-900 shadow-xs' : 'text-slate-500 hover:text-slate-700'}">
+              Tarde (B)
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+            <span class="text-slate-500 text-xs font-semibold">Total de Alunos</span>
+            <p class="text-2xl sm:text-3xl font-extrabold text-slate-800 mt-1">${stats.total}</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">${stats.pending} não marcados</p>
+          </div>
+
+          <div class="bg-emerald-50/70 p-4 rounded-2xl border border-emerald-200 shadow-xs">
+            <span class="text-emerald-700 text-xs font-semibold">Presentes</span>
+            <p class="text-2xl sm:text-3xl font-extrabold text-emerald-700 mt-1">${stats.present}</p>
+            <p class="text-[11px] text-emerald-600/80 mt-0.5">
+              ${stats.total > 0 ? Math.round((stats.present / stats.total) * 100) : 0}% da escola
+            </p>
+          </div>
+
+          <div class="bg-rose-50/70 p-4 rounded-2xl border border-rose-200 shadow-xs">
+            <span class="text-rose-700 text-xs font-semibold">Faltas</span>
+            <p class="text-2xl sm:text-3xl font-extrabold text-rose-700 mt-1">${stats.absent}</p>
+            <p class="text-[11px] text-rose-600/80 mt-0.5">Sem justificativa</p>
+          </div>
+
+          <div class="bg-blue-50/70 p-4 rounded-2xl border border-blue-200 shadow-xs">
+            <span class="text-blue-900 text-xs font-semibold">Com Atestado</span>
+            <p class="text-2xl sm:text-3xl font-extrabold text-blue-800 mt-1">${stats.certificate}</p>
+            <p class="text-[11px] text-blue-700/80 mt-0.5">Justificados no dia</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+          ${cardsHTML}
+        </div>
+      `;
+    }
+
+    function renderClassRosterHTML() {
+      const activeClass = state.classesConfig.find((c) => c.id === state.selectedClassId) || state.classesConfig[0];
+      if (!activeClass) return '';
+
+      const classStudents = state.students.filter((s) => s.classId === activeClass.id);
+      const filteredStudents = classStudents.filter((s) =>
+        s.name.toLowerCase().includes(state.searchStudent.toLowerCase())
+      );
+      const st = getClassStats(activeClass.id);
+
+      let classSelectorBar = '';
+      if (state.activeRole === 'teacher') {
+        const morningBtns = state.classesConfig
+          .filter((c) => c.period === 'Manhã')
+          .map((cls) => {
+            const cSt = getClassStats(cls.id);
+            const active = cls.id === state.selectedClassId;
+            return `
+              <button type="button" data-select-class="${cls.id}" class="select-class-btn shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border transition flex items-center gap-1.5 ${
+                active ? 'bg-amber-500 text-white border-amber-500 shadow-xs' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-amber-50'
+              }">
+                <span>${escapeHTML(cls.name)}</span>
+                ${cSt.isComplete ? '<span>✓</span>' : ''}
+              </button>
+            `;
+          }).join('');
+
+        const afternoonBtns = state.classesConfig
+          .filter((c) => c.period === 'Tarde')
+          .map((cls) => {
+            const cSt = getClassStats(cls.id);
+            const active = cls.id === state.selectedClassId;
+            return `
+              <button type="button" data-select-class="${cls.id}" class="select-class-btn shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border transition flex items-center gap-1.5 ${
+                active ? 'bg-blue-900 text-white border-blue-900 shadow-xs' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-blue-50'
+              }">
+                <span>${escapeHTML(cls.name)}</span>
+                ${cSt.isComplete ? '<span>✓</span>' : ''}
+              </button>
+            `;
+          }).join('');
+
+        classSelectorBar = `
+          <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-400">
+                Escolha a Sala (Manhã A / Tarde B)
+              </span>
+              <button type="button" id="btn-back-inspector" class="text-xs font-bold text-blue-900 hover:underline">
+                Ver painel geral →
+              </button>
+            </div>
+            <div class="space-y-2">
+              <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+                <span class="text-xs font-bold text-amber-800 bg-amber-100 px-2.5 py-1.5 rounded-lg shrink-0">Manhã:</span>
+                ${morningBtns}
+              </div>
+              <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+                <span class="text-xs font-bold text-blue-900 bg-blue-100 px-2.5 py-1.5 rounded-lg shrink-0">Tarde:</span>
+                ${afternoonBtns}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      let peBar = '';
+      if (state.activeRole === 'pe') {
+        const dateInfo = formatDateDisplay(state.selectedDate);
+        const isPeDay = dateInfo.dayIndex >= 1 && dateInfo.dayIndex <= 3;
+        const peClasses = state.classesConfig.filter((c) => c.peTeacherId === state.selectedPeId);
+
+        const peTeacherBtns = state.peTeachers.map((pe) => `
+          <button type="button" data-select-pe="${pe.id}" class="select-pe-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition text-left ${
+            state.selectedPeId === pe.id
+              ? 'bg-indigo-700 text-white border-indigo-700 shadow-xs'
+              : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+          }">
+            ${escapeHTML(pe.name)}
+          </button>
+        `).join('');
+
+        const peClassTabs = peClasses.length > 0
+          ? peClasses.map((cls) => {
+              const cSt = getClassStats(cls.id);
+              const active = cls.id === state.selectedClassId;
+              return `
+                <button type="button" data-select-class="${cls.id}" class="select-class-btn shrink-0 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition flex items-center gap-2 ${
+                  active ? 'bg-slate-800 text-white border-slate-800 shadow-xs' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                }">
+                  <span>${escapeHTML(cls.name)}</span>
+                  ${cSt.isComplete ? '<span class="text-emerald-400">✓</span>' : ''}
+                </button>
+              `;
+            }).join('')
+          : '<span class="text-xs text-slate-500">Nenhuma turma vinculada a este professor.</span>';
+
+        peBar = `
+          <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <span class="px-2.5 py-0.5 bg-indigo-100 text-indigo-800 text-xs font-bold rounded-full">
+                  Educação Física • Segunda a Quarta
+                </span>
+                <h2 class="text-lg sm:text-xl font-bold text-slate-800 mt-1">
+                  Selecione o Professor(a) de Ed. Física
+                </h2>
+              </div>
+              <div class="flex flex-col sm:flex-row gap-2">
+                ${peTeacherBtns}
+              </div>
+            </div>
+
+            ${!isPeDay ? `
+              <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3 text-xs sm:text-sm text-indigo-950">
+                <strong>Aviso de Grade:</strong> Hoje é <strong>${dateInfo.weekday}</strong>. As aulas regulares de Educação Física acontecem de <strong>Segunda a Quarta-feira</strong>, mas você pode consultar ou atualizar a chamada normalmente abaixo.
+              </div>
+            ` : ''}
+
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+              ${peClassTabs}
+            </div>
+          </div>
+        `;
+      }
+
+      const studentsListHTML = filteredStudents.length === 0
+        ? `
+          <div class="bg-white rounded-2xl p-8 text-center border border-slate-200">
+            <p class="text-slate-600 font-semibold">Nenhum aluno encontrado nesta turma.</p>
+            <button type="button" id="btn-empty-manage" class="mt-3 inline-flex items-center gap-2 px-4 py-2 bg-blue-900 text-white text-xs font-bold rounded-xl">
+              Cadastrar Alunos Agora
+            </button>
+          </div>
+        `
+        : filteredStudents.map((student, index) => {
+            const rec = state.attendanceMap[student.id] || {};
+            const status = rec.status;
+
+            let cardBg = 'border-slate-200 bg-white';
+            if (status === 'P') cardBg = 'border-emerald-200 bg-emerald-50/20';
+            else if (status === 'F') cardBg = 'border-rose-200 bg-rose-50/20';
+            else if (status === 'A') cardBg = 'border-blue-300 bg-blue-50/25';
+
+            return `
+              <div class="rounded-2xl p-3.5 sm:p-4 border transition-all shadow-xs ${cardBg}">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div class="flex items-start gap-3">
+                    <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
+                      ${index + 1}
+                    </span>
+                    <div>
+                      <div class="flex flex-wrap items-center gap-2">
+                        <h3 class="text-base font-bold text-slate-800 leading-snug">
+                          ${escapeHTML(student.name)}
+                        </h3>
+                        ${status === 'A' ? '<span class="text-[11px] font-extrabold bg-blue-100 text-blue-900 px-2 py-0.5 rounded-md">Com Atestado</span>' : ''}
+                      </div>
+                      ${rec.updatedBy ? `<p class="text-[11px] text-slate-400 mt-0.5">Atualizado por: ${escapeHTML(rec.updatedBy)}</p>` : ''}
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-3 gap-2 sm:flex sm:items-center">
+                    <button
+                      type="button"
+                      data-status="P"
+                      data-student-id="${student.id}"
+                      class="status-btn flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition border active:scale-95 ${
+                        status === 'P'
+                          ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
+                          : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200'
+                      }"
+                    >
+                      <span>Presente</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      data-status="F"
+                      data-student-id="${student.id}"
+                      class="status-btn flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition border active:scale-95 ${
+                        status === 'F'
+                          ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
+                          : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200'
+                      }"
+                    >
+                      <span>Falta</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      data-status="A"
+                      data-student-id="${student.id}"
+                      class="status-btn flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition border active:scale-95 ${
+                        status === 'A'
+                          ? 'bg-blue-800 text-white border-blue-800 shadow-xs'
+                          : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-blue-50 hover:text-blue-800 hover:border-blue-200'
+                      }"
+                    >
+                      <span>Atestado</span>
+                    </button>
+                  </div>
+                </div>
+
+                ${status === 'A' ? `
+                  <div class="mt-3 pt-2.5 border-t border-blue-200/70 flex items-center justify-between gap-2 bg-blue-50/80 px-3 py-2 rounded-xl">
+                    <div class="text-xs text-blue-950">
+                      <strong>Observação do Atestado:</strong>
+                      ${rec.note ? escapeHTML(rec.note) : '<em class="text-blue-700/70">Nenhuma observação registrada</em>'}
+                    </div>
+                    <button
+                      type="button"
+                      data-edit-note="${student.id}"
+                      class="edit-note-btn shrink-0 text-xs font-bold text-blue-900 hover:text-blue-950 bg-blue-200/70 px-2.5 py-1 rounded-lg"
+                    >
+                      ${rec.note ? 'Editar obs.' : 'Adicionar obs.'}
+                    </button>
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          }).join('');
+
+      return `
+        ${classSelectorBar}
+        ${peBar}
+
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="inline-flex items-center text-xs font-bold px-2.5 py-0.5 rounded-full ${
+                  activeClass.period === 'Manhã' ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-blue-900'
+                }">
+                  Período da ${activeClass.period}
+                </span>
+                <span class="text-xs text-slate-400 font-medium">
+                  ${classStudents.length} alunos • ${st.pending} não marcados
+                </span>
+              </div>
+              <h2 class="text-2xl font-extrabold text-slate-800 mt-1">
+                ${escapeHTML(activeClass.name)}
+              </h2>
+              <p class="text-sm text-slate-500 font-medium">
+                Regente: <span class="text-slate-700">${escapeHTML(activeClass.teacher)}</span>
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="px-3 py-2 bg-emerald-50 border border-emerald-200 rounded-xl text-center min-w-[72px]">
+                <span class="block text-[11px] font-bold text-emerald-700">Presentes</span>
+                <span class="text-lg font-extrabold text-emerald-700">${st.present}</span>
+              </div>
+              <div class="px-3 py-2 bg-rose-50 border border-rose-200 rounded-xl text-center min-w-[72px]">
+                <span class="block text-[11px] font-bold text-rose-700">Faltas</span>
+                <span class="text-lg font-extrabold text-rose-700">${st.absent}</span>
+              </div>
+              <div class="px-3 py-2 bg-blue-50 border border-blue-200 rounded-xl text-center min-w-[72px]">
+                <span class="block text-[11px] font-bold text-blue-900">Atestados</span>
+                <span class="text-lg font-extrabold text-blue-800">${st.certificate}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <div class="relative flex-1">
+              <input
+                id="search-student-input"
+                type="text"
+                value="${escapeHTML(state.searchStudent)}"
+                placeholder="Buscar aluno nesta sala..."
+                class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-800"
+              />
+            </div>
+
+            <button
+              id="btn-mark-all-present"
+              type="button"
+              data-class-id="${activeClass.id}"
+              class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs transition"
+            >
+              <span>✓ Marcar Todos Presentes</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="space-y-2.5">
+          ${studentsListHTML}
+        </div>
+      `;
+    }
+
+    function renderAll() {
+      renderHeaderAndControls();
+      const container = document.getElementById('app-content');
+
+      const activeElement = document.activeElement;
+      const wasSearching = activeElement && activeElement.id === 'search-student-input';
+      const cursorPos = wasSearching ? activeElement.selectionStart : 0;
+
+      if (state.activeRole === 'inspector') {
+        container.innerHTML = renderInspectorView();
+      } else {
+        container.innerHTML = renderClassRosterHTML();
+      }
+
+      if (wasSearching) {
+        const newInput = document.getElementById('search-student-input');
+        if (newInput) {
+          newInput.focus();
+          newInput.setSelectionRange(cursorPos, cursorPos);
+        }
+      }
+
+      if (!document.getElementById('modal-report').classList.contains('hidden')) {
+        renderReportModalContent();
+      }
+      if (!document.getElementById('modal-manage').classList.contains('hidden')) {
+        renderManageModalContent();
+      }
+    }
+
+    // =========================================================================
+    // 9. LÓGICA DOS MODAIS (ATESTADO, RELATÓRIO WHATSAPP E GERENCIAMENTO)
+    // =========================================================================
+    function openNoteModal(studentId) {
+      const student = state.students.find((s) => s.id === studentId);
+      if (!student) return;
+      const rec = state.attendanceMap[studentId] || {};
+
+      state.activeNoteStudentId = studentId;
+      document.getElementById('note-student-name').textContent = student.name;
+      document.getElementById('note-input').value = rec.note || '';
+
+      const modal = document.getElementById('modal-note');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('note-input').focus();
+    }
+
+    function closeNoteModal() {
+      state.activeNoteStudentId = null;
+      const modal = document.getElementById('modal-note');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function renderReportModalContent() {
+      const dateInfo = formatDateDisplay(state.selectedDate);
+      document.getElementById('report-modal-title').textContent = `Resumo de Faltas e Atestados — ${dateInfo.short}`;
+      document.getElementById('report-modal-subtitle').textContent = `${dateInfo.weekday} • Escola Marygnez Franzolin`;
+
+      document.querySelectorAll('.report-period-btn').forEach((btn) => {
+        if (btn.dataset.period === state.periodFilter) {
+          btn.className = 'report-period-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-900 text-white';
+        } else {
+          btn.className = 'report-period-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-600 border border-slate-200';
+        }
+      });
+
+      const list = getDailyAbsencesReport(state.periodFilter);
+      const container = document.getElementById('report-list-container');
+
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-10">
+            <p class="font-bold text-slate-700">Nenhuma falta ou atestado neste filtro!</p>
+            <p class="text-xs text-slate-400 mt-1">Todos os alunos avaliados estão presentes.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = list.map((item) => `
+        <div class="p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
+          item.status === 'A' ? 'bg-blue-50/70 border-blue-200' : 'bg-rose-50/70 border-rose-200'
+        }">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-extrabold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">
+                ${escapeHTML(item.classInfo?.name || '')}
+              </span>
+              <span class="font-bold text-sm text-slate-800">${escapeHTML(item.student.name)}</span>
+            </div>
+            ${item.note ? `<p class="text-xs text-blue-950 mt-1 font-medium">Obs. Atestado: ${escapeHTML(item.note)}</p>` : ''}
+          </div>
+
+          <span class="self-start sm:self-center text-xs font-extrabold px-2.5 py-1 rounded-lg ${
+            item.status === 'A' ? 'bg-blue-800 text-white' : 'bg-rose-600 text-white'
+          }">
+            ${item.status === 'A' ? 'ATESTADO' : 'FALTA'}
+          </span>
+        </div>
+      `).join('');
+    }
+
+    function copyWhatsAppSummary() {
+      const dateInfo = formatDateDisplay(state.selectedDate);
+      const stats = getSchoolStats();
+      const list = getDailyAbsencesReport(state.periodFilter);
+
+      const lines = [
+        `📋 *CHAMADA - ESCOLA MARYGNEZ FRANZOLIN*`,
+        `📅 Data: *${dateInfo.short}* (${dateInfo.weekday})`,
+        ``,
+        `📊 *Resumo Geral:*`,
+        `✅ Presentes: ${stats.present}`,
+        `❌ Faltas: ${stats.absent}`,
+        `📄 Atestados: ${stats.certificate}`,
+        `⏳ Não marcados: ${stats.pending}`,
+        `👥 Total Matriculados: ${stats.total}`,
+        ``,
+      ];
+
+      if (list.length > 0) {
+        const periodLabel = state.periodFilter === 'all' ? 'Todos os Períodos' : state.periodFilter;
+        lines.push(`🚨 *Alunos Ausentes / Atestados (${periodLabel}):*`);
+        list.forEach((item) => {
+          const tag = item.status === 'A' ? '📄 ATESTADO' : '❌ FALTA';
+          const obs = item.note ? ` — _Obs: ${item.note}_` : '';
+          lines.push(`• *${item.classInfo?.name}* - ${item.student.name}: ${tag}${obs}`);
+        });
+      } else {
+        lines.push(`🎉 Nenhuma falta ou atestado registrado neste filtro!`);
+      }
+
+      const text = lines.join('\n');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast('Resumo copiado! Pronto para colar no WhatsApp.');
+        });
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('Resumo copiado! Pronto para colar no WhatsApp.');
+      }
+    }
+
+    function renderManageModalContent() {
+      document.querySelectorAll('.manage-tab-btn').forEach((btn) => {
+        if (btn.dataset.manageTab === state.manageTab) {
+          btn.className = 'manage-tab-btn px-4 py-2.5 text-xs sm:text-sm font-bold rounded-t-xl border-t border-x transition bg-white text-blue-900 border-slate-200 -mb-px';
+        } else {
+          btn.className = 'manage-tab-btn px-4 py-2.5 text-xs sm:text-sm font-bold rounded-t-xl border-t border-x transition bg-transparent text-slate-500 border-transparent hover:text-slate-700';
+        }
+      });
+
+      const body = document.getElementById('manage-modal-body');
+
+      if (state.manageTab === 'students') {
+        const classStudents = state.students.filter((s) => s.classId === state.manageClassId);
+        const classTabs = state.classesConfig.map((cls) => `
+          <button type="button" data-manage-class="${cls.id}" class="manage-class-btn py-2 px-2 rounded-xl text-xs font-bold border transition ${
+            state.manageClassId === cls.id
+              ? 'bg-blue-900 text-white border-blue-900 shadow-xs'
+              : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+          }">
+            ${escapeHTML(cls.name)}
+          </button>
+        `).join('');
+
+        const studentsRows = classStudents.length === 0
+          ? '<p class="text-sm text-slate-400 text-center py-6 bg-slate-50 rounded-xl">Nenhum aluno cadastrado nesta sala.</p>'
+          : `
+            <div class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
+              ${classStudents.map((st, idx) => `
+                <div class="flex items-center justify-between px-3.5 py-2.5 bg-white hover:bg-slate-50 gap-2">
+                  ${state.editingStudentId === st.id ? `
+                    <form data-save-edit-student="${st.id}" class="save-edit-student-form flex-1 flex items-center gap-2">
+                      <input type="text" value="${escapeHTML(st.name)}" class="edit-student-name-input flex-1 px-2.5 py-1 border border-blue-400 rounded-lg text-sm" required />
+                      <button type="submit" class="px-2.5 py-1 bg-emerald-600 text-white text-xs font-bold rounded-lg">Salvar</button>
+                      <button type="button" id="btn-cancel-edit-student" class="px-2 py-1 text-slate-500 text-xs font-bold">Cancelar</button>
+                    </form>
+                  ` : `
+                    <span class="text-sm font-medium text-slate-700">
+                      <strong class="text-slate-400 mr-2">${idx + 1}.</strong>
+                      ${escapeHTML(st.name)}
+                    </span>
+                    <div class="flex items-center gap-1">
+                      <button type="button" data-edit-student="${st.id}" class="edit-student-btn px-2 py-1 text-xs font-bold text-blue-800 hover:bg-blue-50 rounded-lg">
+                        Editar
+                      </button>
+                      <button type="button" data-remove-student="${st.id}" class="remove-student-btn px-2 py-1 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded-lg">
+                        Remover
+                      </button>
+                    </div>
+                  `}
+                </div>
+              `).join('')}
+            </div>
+          `;
+
+        body.innerHTML = `
+          <div>
+            <label class="block text-xs font-bold text-slate-500 uppercase mb-2">
+              Selecione a Turma para Gerenciar:
+            </label>
+            <div class="grid grid-cols-5 gap-1.5 sm:gap-2">
+              ${classTabs}
+            </div>
+          </div>
+
+          <div class="bg-blue-50/70 border border-blue-100 rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs sm:text-sm font-extrabold text-blue-950">
+                Adicionar Alunos no ${escapeHTML(state.classesConfig.find((c) => c.id === state.manageClassId)?.name || '')}
+              </span>
+              <button type="button" id="btn-toggle-bulk" class="text-xs font-bold text-blue-800 underline hover:text-blue-950">
+                ${state.isBulkMode ? 'Adicionar um por um' : 'Colar lista inteira (um nome por linha)'}
+              </button>
+            </div>
+
+            ${!state.isBulkMode ? `
+              <form id="form-add-single-student" class="flex gap-2">
+                <input id="input-single-student" type="text" placeholder="Nome completo do aluno..." class="flex-1 px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-800" required />
+                <button type="submit" class="px-4 py-2.5 bg-blue-900 hover:bg-blue-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs">
+                  Adicionar
+                </button>
+              </form>
+            ` : `
+              <div class="space-y-2.5">
+                <p class="text-xs text-slate-600">
+                  Cole abaixo os nomes dos alunos (<strong>um nome por linha</strong>) para cadastrar toda a sala de uma vez:
+                </p>
+                <textarea id="textarea-bulk-students" rows="5" placeholder="Ana Beatriz Silva&#10;Carlos Eduardo Souza&#10;Mariana Oliveira..." class="w-full p-3 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-800"></textarea>
+                <button type="button" id="btn-import-bulk" class="w-full py-2.5 bg-blue-900 hover:bg-blue-800 text-white text-sm font-bold rounded-xl shadow-xs">
+                  Importar Lista de Alunos
+                </button>
+              </div>
+            `}
+          </div>
+
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-500 uppercase">
+                Alunos Cadastrados (${classStudents.length})
+              </span>
+              ${classStudents.length > 0 ? `
+                <button type="button" id="btn-clear-class" class="text-xs font-bold text-rose-600 hover:underline">
+                  Limpar lista desta turma
+                </button>
+              ` : ''}
+            </div>
+            ${studentsRows}
+          </div>
+        `;
+      } else if (state.manageTab === 'teachers') {
+        const inspectorsInputs = state.inspectors.map((insp, idx) => `
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 mb-1">Inspetora ${idx + 1}</label>
+            <input type="text" data-insp-idx="${idx}" value="${escapeHTML(insp.name)}" class="insp-name-input w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" />
+          </div>
+        `).join('');
+
+        const peInputs = state.peTeachers.map((pe, idx) => `
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 mb-1">Professor(a) Ed. Física ${idx + 1}</label>
+            <input type="text" data-pe-idx="${idx}" value="${escapeHTML(pe.name)}" class="pe-name-input w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" />
+          </div>
+        `).join('');
+
+        const classesInputs = state.classesConfig.map((cls, idx) => `
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-slate-800">${escapeHTML(cls.name)} (${cls.period})</span>
+              <select data-class-pe-idx="${idx}" class="class-pe-select text-[11px] bg-white border border-slate-200 rounded-lg px-2 py-1 text-slate-600">
+                ${state.peTeachers.map((pe) => `
+                  <option value="${pe.id}" ${cls.peTeacherId === pe.id ? 'selected' : ''}>
+                    Ed. Fís: ${escapeHTML(pe.name)}
+                  </option>
+                `).join('')}
+              </select>
+            </div>
+            <input type="text" data-class-teacher-idx="${idx}" value="${escapeHTML(cls.teacher)}" placeholder="Nome da Professora..." class="class-teacher-input w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm" />
+          </div>
+        `).join('');
+
+        body.innerHTML = `
+          <form id="form-save-team" class="space-y-6">
+            <div class="space-y-2.5">
+              <h4 class="text-xs font-extrabold uppercase tracking-wider text-blue-900">Inspetoras</h4>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${inspectorsInputs}</div>
+            </div>
+
+            <div class="space-y-2.5">
+              <h4 class="text-xs font-extrabold uppercase tracking-wider text-indigo-800">Professores de Educação Física (Segunda a Quarta)</h4>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${peInputs}</div>
+            </div>
+
+            <div class="space-y-2.5">
+              <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Professoras Regentes das 10 Salas</h4>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${classesInputs}</div>
+            </div>
+
+            <button type="submit" class="w-full py-3 bg-blue-900 hover:bg-blue-800 text-white font-bold rounded-xl shadow-md transition">
+              Salvar Nomes da Equipe Escolar
+            </button>
+          </form>
+        `;
+      } else {
+        // Aba 3: Configuração da Nuvem / Firebase para uso em toda a escola na Vercel
+        const savedCustom = loadCustomFirebaseConfig();
+        const currentJsonText = savedCustom
+          ? JSON.stringify(savedCustom, null, 2)
+          : '';
+
+        body.innerHTML = `
+          <div class="space-y-4">
+            <div class="p-4 rounded-2xl border ${
+              state.isCloudMode ? 'bg-emerald-50 border-emerald-200 text-emerald-950' : 'bg-amber-50 border-amber-200 text-amber-950'
+            }">
+              <p class="text-xs font-extrabold uppercase tracking-wider">
+                Status Atual: ${state.isCloudMode ? 'Conectado à Nuvem (Tempo Real)' : 'Modo Local (Apenas neste dispositivo)'}
+              </p>
+              <p class="text-xs sm:text-sm mt-1">
+                ${
+                  state.isCloudMode
+                    ? 'A chamada e os cadastros estão sincronizados na nuvem entre celulares, tablets e computadores.'
+                    : 'Para que todas as professoras, inspetoras e professores de Ed. Física vejam a chamada atualizada em tempo real na Vercel, cole abaixo o objeto <strong>firebaseConfig</strong> do seu projeto Firebase.'
+                }
+              </p>
+            </div>
+
+            <div>
+              <label for="textarea-firebase-config" class="block text-xs font-bold text-slate-600 mb-1.5">
+                Cole aqui o JSON ou objeto firebaseConfig do Firebase:
+              </label>
+              <textarea
+                id="textarea-firebase-config"
+                rows="8"
+                placeholder='{&#10;  "apiKey": "AIzaSy...",&#10;  "authDomain": "escola-marygnez.firebaseapp.com",&#10;  "projectId": "escola-marygnez",&#10;  "storageBucket": "escola-marygnez.firebasestorage.app",&#10;  "messagingSenderId": "123456789",&#10;  "appId": "1:123456789:web:abcdef"&#10;}'
+                class="w-full p-3 bg-slate-900 text-emerald-300 font-mono text-xs rounded-xl border border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-800"
+              >${escapeHTML(currentJsonText)}</textarea>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <button
+                type="button"
+                id="btn-clear-cloud-config"
+                class="px-4 py-2.5 text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl"
+              >
+                Usar Apenas Modo Local
+              </button>
+
+              <button
+                type="button"
+                id="btn-save-cloud-config"
+                class="px-5 py-2.5 text-xs sm:text-sm font-bold bg-blue-900 hover:bg-blue-800 text-white rounded-xl shadow-xs"
+              >
+                Salvar e Conectar na Nuvem
+              </button>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function parseFirebaseConfigInput(rawText) {
+      if (!rawText) return null;
+      // Aceita tanto JSON válido quanto o trecho `const firebaseConfig = { ... };` copiado do console
+      let cleaned = rawText.trim();
+      const objMatch = cleaned.match(/\{[\s\S]*\}/);
+      if (!objMatch) return null;
+      cleaned = objMatch[0];
+
+      try {
+        return JSON.parse(cleaned);
+      } catch (e) {
+        // Converte chaves sem aspas e aspas simples para JSON válido
+        const jsonified = cleaned
+          .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
+          .replace(/'/g, '"')
+          .replace(/,\s*([}\]])/g, '$1');
+        return JSON.parse(jsonified);
+      }
+    }
+
+    // =========================================================================
+    // 10. EVENT LISTENERS (DELEGAÇÃO DE EVENTOS VANILLA JS)
+    // =========================================================================
+    document.addEventListener('click', async (e) => {
+      const roleBtn = e.target.closest('.role-btn');
+      if (roleBtn) {
+        state.activeRole = roleBtn.dataset.role;
+        savePrefs();
+        renderAll();
+        return;
+      }
+
+      if (e.target.closest('#btn-prev-day')) {
+        state.selectedDate = shiftDateISO(state.selectedDate, -1);
+        subscribeToDailyAttendance(state.selectedDate);
+        return;
+      }
+      if (e.target.closest('#btn-next-day')) {
+        state.selectedDate = shiftDateISO(state.selectedDate, 1);
+        subscribeToDailyAttendance(state.selectedDate);
+        return;
+      }
+      if (e.target.closest('#btn-go-today') || e.target.closest('#btn-banner-today')) {
+        state.selectedDate = state.todayDate;
+        subscribeToDailyAttendance(state.selectedDate);
+        return;
+      }
+
+      const filterPeriodBtn = e.target.closest('.filter-period-btn');
+      if (filterPeriodBtn) {
+        state.periodFilter = filterPeriodBtn.dataset.filterPeriod;
+        renderAll();
+        return;
+      }
+
+      const openClassCard = e.target.closest('.open-class-card');
+      if (openClassCard) {
+        state.selectedClassId = openClassCard.dataset.openClass;
+        state.activeRole = 'teacher';
+        savePrefs();
+        renderAll();
+        return;
+      }
+
+      if (e.target.closest('#btn-back-inspector')) {
+        state.activeRole = 'inspector';
+        savePrefs();
+        renderAll();
+        return;
+      }
+
+      const selectClassBtn = e.target.closest('.select-class-btn');
+      if (selectClassBtn) {
+        state.selectedClassId = selectClassBtn.dataset.selectClass;
+        savePrefs();
+        renderAll();
+        return;
+      }
+
+      const selectPeBtn = e.target.closest('.select-pe-btn');
+      if (selectPeBtn) {
+        state.selectedPeId = selectPeBtn.dataset.selectPe;
+        const firstClass = state.classesConfig.find((c) => c.peTeacherId === state.selectedPeId);
+        if (firstClass) state.selectedClassId = firstClass.id;
+        savePrefs();
+        renderAll();
+        return;
+      }
+
+      const statusBtn = e.target.closest('.status-btn');
+      if (statusBtn) {
+        const studentId = statusBtn.dataset.studentId;
+        const status = statusBtn.dataset.status;
+        const currentRec = state.attendanceMap[studentId] || {};
+        await updateStudentAttendance(studentId, status, status === 'A' ? (currentRec.note || '') : '');
+        if (status === 'A') {
+          openNoteModal(studentId);
+        }
+        return;
+      }
+
+      const editNoteBtn = e.target.closest('.edit-note-btn');
+      if (editNoteBtn) {
+        openNoteModal(editNoteBtn.dataset.editNote);
+        return;
+      }
+
+      const markAllBtn = e.target.closest('#btn-mark-all-present');
+      if (markAllBtn) {
+        await markClassAllPresent(markAllBtn.dataset.classId);
+        return;
+      }
+
+      if (e.target.closest('#btn-close-note') || e.target.closest('#btn-cancel-note')) {
+        closeNoteModal();
+        return;
+      }
+      const presetNoteBtn = e.target.closest('.preset-note-btn');
+      if (presetNoteBtn) {
+        document.getElementById('note-input').value = presetNoteBtn.textContent.trim();
+        return;
+      }
+      if (e.target.closest('#btn-save-note')) {
+        if (state.activeNoteStudentId) {
+          const noteVal = document.getElementById('note-input').value.trim();
+          await updateStudentAttendance(state.activeNoteStudentId, 'A', noteVal);
+          showToast('Observação do atestado salva!');
+        }
+        closeNoteModal();
+        return;
+      }
+
+      if (e.target.closest('#btn-open-report')) {
+        const modal = document.getElementById('modal-report');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        renderReportModalContent();
+        return;
+      }
+      if (e.target.closest('#btn-close-report')) {
+        const modal = document.getElementById('modal-report');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        return;
+      }
+      const reportPeriodBtn = e.target.closest('.report-period-btn');
+      if (reportPeriodBtn) {
+        state.periodFilter = reportPeriodBtn.dataset.period;
+        renderReportModalContent();
+        return;
+      }
+      if (e.target.closest('#btn-copy-whatsapp')) {
+        copyWhatsAppSummary();
+        return;
+      }
+
+      if (e.target.closest('#btn-manage-desktop') || e.target.closest('#btn-manage-mobile') || e.target.closest('#btn-empty-manage')) {
+        const modal = document.getElementById('modal-manage');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        renderManageModalContent();
+        return;
+      }
+      if (e.target.closest('#btn-close-manage')) {
+        const modal = document.getElementById('modal-manage');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        return;
+      }
+      const manageTabBtn = e.target.closest('.manage-tab-btn');
+      if (manageTabBtn) {
+        state.manageTab = manageTabBtn.dataset.manageTab;
+        renderManageModalContent();
+        return;
+      }
+      const manageClassBtn = e.target.closest('.manage-class-btn');
+      if (manageClassBtn) {
+        state.manageClassId = manageClassBtn.dataset.manageClass;
+        state.editingStudentId = null;
+        renderManageModalContent();
+        return;
+      }
+      if (e.target.closest('#btn-toggle-bulk')) {
+        state.isBulkMode = !state.isBulkMode;
+        renderManageModalContent();
+        return;
+      }
+      if (e.target.closest('#btn-import-bulk')) {
+        const textarea = document.getElementById('textarea-bulk-students');
+        const lines = textarea.value.split('\n').map((l) => l.trim()).filter((l) => l.length > 0);
+        if (lines.length === 0) return;
+
+        try {
+          await persistStudentsMutation((target) => {
+            if (Array.isArray(target)) {
+              const added = lines.map((name, idx) => ({
+                id: `${state.manageClassId}_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 5)}`,
+                name,
+                classId: state.manageClassId,
+                active: true,
+                createdAt: Date.now() + idx,
+              }));
+              return [...target, ...added];
+            }
+            const batch = writeBatch(target);
+            lines.forEach((name, idx) => {
+              const newId = `${state.manageClassId}_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 5)}`;
+              const stRef = doc(db, 'artifacts', appId, 'public', 'data', 'students', newId);
+              batch.set(stRef, {
+                id: newId,
+                name,
+                classId: state.manageClassId,
+                active: true,
+                createdAt: Date.now() + idx,
+              });
+            });
+            return batch.commit();
+          }, `${lines.length} alunos importados com sucesso!`);
+          state.isBulkMode = false;
+        } catch (err) {
+          console.error(err);
+          showToast('Erro ao importar lista.');
+        }
+        return;
+      }
+      if (e.target.closest('#btn-clear-class')) {
+        const classStudents = state.students.filter((s) => s.classId === state.manageClassId);
+        if (classStudents.length === 0) return;
+        try {
+          await persistStudentsMutation((target) => {
+            if (Array.isArray(target)) {
+              return target.map((s) => s.classId === state.manageClassId ? { ...s, active: false } : s);
+            }
+            const batch = writeBatch(target);
+            classStudents.forEach((st) => {
+              const stRef = doc(db, 'artifacts', appId, 'public', 'data', 'students', st.id);
+              batch.set(stRef, { active: false }, { merge: true });
+            });
+            return batch.commit();
+          }, 'Lista da turma limpa! Pronto para cadastrar os alunos reais.');
+        } catch (err) {
+          console.error(err);
+          showToast('Erro ao limpar turma.');
+        }
+        return;
+      }
+      const editStBtn = e.target.closest('.edit-student-btn');
+      if (editStBtn) {
+        state.editingStudentId = editStBtn.dataset.editStudent;
+        renderManageModalContent();
+        return;
+      }
+      if (e.target.closest('#btn-cancel-edit-student')) {
+        state.editingStudentId = null;
+        renderManageModalContent();
+        return;
+      }
+      const removeStBtn = e.target.closest('.remove-student-btn');
+      if (removeStBtn) {
+        const stId = removeStBtn.dataset.removeStudent;
+        try {
+          await persistStudentsMutation((target) => {
+            if (Array.isArray(target)) {
+              return target.map((s) => s.id === stId ? { ...s, active: false } : s);
+            }
+            const stRef = doc(db, 'artifacts', appId, 'public', 'data', 'students', stId);
+            return setDoc(stRef, { active: false }, { merge: true });
+          }, 'Aluno removido da lista.');
+        } catch (err) {
+          console.error(err);
+          showToast('Erro ao remover aluno.');
+        }
+        return;
+      }
+
+      // Salvar configuração do Firebase pela aba 3
+      if (e.target.closest('#btn-save-cloud-config')) {
+        const rawText = document.getElementById('textarea-firebase-config').value;
+        try {
+          const parsedCfg = parseFirebaseConfigInput(rawText);
+          if (!parsedCfg || !parsedCfg.apiKey || !parsedCfg.projectId) {
+            showToast('Configuração inválida. Verifique apiKey e projectId.');
+            return;
+          }
+          localStorage.setItem(CUSTOM_CONFIG_STORAGE_KEY, JSON.stringify(parsedCfg));
+          showToast('Configuração salva! Reconectando...');
+          setTimeout(() => window.location.reload(), 600);
+        } catch (err) {
+          console.error(err);
+          showToast('Erro ao ler o firebaseConfig. Confira as aspas e chaves.');
+        }
+        return;
+      }
+
+      if (e.target.closest('#btn-clear-cloud-config')) {
+        localStorage.removeItem(CUSTOM_CONFIG_STORAGE_KEY);
+        showToast('Voltando para o modo local...');
+        setTimeout(() => window.location.reload(), 600);
+        return;
+      }
+    });
+
+    document.addEventListener('change', (e) => {
+      if (e.target.id === 'date-picker' && e.target.value) {
+        state.selectedDate = e.target.value;
+        subscribeToDailyAttendance(state.selectedDate);
+      }
+    });
+
+    document.addEventListener('input', (e) => {
+      if (e.target.id === 'search-student-input') {
+        state.searchStudent = e.target.value;
+        renderAll();
+      }
+    });
+
+    document.addEventListener('submit', async (e) => {
+      if (e.target.id === 'form-add-single-student') {
+        e.preventDefault();
+        const input = document.getElementById('input-single-student');
+        const name = input.value.trim();
+        if (!name) return;
+
+        const newStudent = {
+          id: `${state.manageClassId}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          name,
+          classId: state.manageClassId,
+          active: true,
+          createdAt: Date.now(),
+        };
+
+        try {
+          await persistStudentsMutation((target) => {
+            if (Array.isArray(target)) {
+              return [...target, newStudent];
+            }
+            const stRef = doc(db, 'artifacts', appId, 'public', 'data', 'students', newStudent.id);
+            return setDoc(stRef, newStudent);
+          }, `Aluno(a) "${name}" adicionado(a)!`);
+          input.value = '';
+        } catch (err) {
+          console.error(err);
+          showToast('Erro ao adicionar aluno.');
+        }
+        return;
+      }
+
+      if (e.target.classList.contains('save-edit-student-form')) {
+        e.preventDefault();
+        const stId = e.target.dataset.saveEditStudent;
+        const newName = e.target.querySelector('.edit-student-name-input').value.trim();
+        if (!newName) return;
+
+        try {
+          await persistStudentsMutation((target) => {
+            if (Array.isArray(target)) {
+              return target.map((s) => s.id === stId ? { ...s, name: newName } : s);
+            }
+            const stRef = doc(db, 'artifacts', appId, 'public', 'data', 'students', stId);
+            return setDoc(stRef, { name: newName }, { merge: true });
+          }, 'Nome do aluno atualizado!');
+          state.editingStudentId = null;
+        } catch (err) {
+          console.error(err);
+          showToast('Erro ao atualizar nome.');
+        }
+        return;
+      }
+
+      if (e.target.id === 'form-save-team') {
+        e.preventDefault();
+        const newInspectors = [...state.inspectors];
+        document.querySelectorAll('.insp-name-input').forEach((inp) => {
+          const idx = Number(inp.dataset.inspIdx);
+          newInspectors[idx] = { ...newInspectors[idx], name: inp.value.trim() || newInspectors[idx].name };
+        });
+
+        const newPeTeachers = [...state.peTeachers];
+        document.querySelectorAll('.pe-name-input').forEach((inp) => {
+          const idx = Number(inp.dataset.peIdx);
+          newPeTeachers[idx] = { ...newPeTeachers[idx], name: inp.value.trim() || newPeTeachers[idx].name };
+        });
+
+        const newClasses = [...state.classesConfig];
+        document.querySelectorAll('.class-teacher-input').forEach((inp) => {
+          const idx = Number(inp.dataset.classTeacherIdx);
+          newClasses[idx] = { ...newClasses[idx], teacher: inp.value.trim() || newClasses[idx].teacher };
+        });
+        document.querySelectorAll('.class-pe-select').forEach((sel) => {
+          const idx = Number(sel.dataset.classPeIdx);
+          newClasses[idx] = { ...newClasses[idx], peTeacherId: sel.value };
+        });
+
+        state.inspectors = newInspectors;
+        state.peTeachers = newPeTeachers;
+        state.classesConfig = newClasses;
+
+        if (!state.isCloudMode) {
+          state.localDb.inspectors = newInspectors;
+          state.localDb.peTeachers = newPeTeachers;
+          state.localDb.classes = newClasses;
+          saveLocalDatabase(state.localDb);
+          const modal = document.getElementById('modal-manage');
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+          renderAll();
+          showToast('Nomes da equipe escolar salvos!');
+          return;
+        }
+
+        if (!state.user) return;
+        try {
+          const configDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'school_settings', 'main');
+          await setDoc(
+            configDocRef,
+            {
+              inspectors: newInspectors,
+              peTeachers: newPeTeachers,
+              classes: newClasses,
+              updatedAt: Date.now(),
+            },
+            { merge: true }
+          );
+          const modal = document.getElementById('modal-manage');
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+          showToast('Nomes da equipe escolar salvos com sucesso!');
+        } catch (err) {
+          console.error(err);
+          showToast('Erro ao salvar equipe.');
+        }
+      }
+    });
+
+    // =========================================================================
+    // 11. VERIFICAÇÃO AUTOMÁTICA DE VIRADA DE DIA E AUTENTICAÇÃO INICIAL
+    // =========================================================================
+    setInterval(() => {
+      const currentToday = getTodayLocalISO();
+      if (currentToday !== state.todayDate) {
+        const wasOnToday = state.selectedDate === state.todayDate;
+        state.todayDate = currentToday;
+        if (wasOnToday) {
+          state.selectedDate = currentToday;
+          subscribeToDailyAttendance(state.selectedDate);
+        } else {
+          renderHeaderAndControls();
+        }
+      }
+    }, 60000);
+
+    async function bootstrap() {
+      if (!state.isCloudMode) {
+        document.getElementById('loading-screen').classList.add('hidden');
+        subscribeToDailyAttendance(state.selectedDate);
+        return;
+      }
+
+      try {
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+      } catch (err) {
+        console.error('Erro na autenticação:', err);
+      }
+
+      onAuthStateChanged(auth, (user) => {
+        if (user && !state.user) {
+          state.user = user;
+          initFirestoreListeners();
+        }
+      });
+    }
+
+    bootstrap();
+  </script>
+</body>
+</html>

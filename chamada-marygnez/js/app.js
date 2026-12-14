@@ -102,7 +102,7 @@ import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/11.6.
       { id: 'coord1', name: 'Gedivaldo', roleTitle: 'Coordenador' },
       { id: 'sec1', name: 'Fabi', roleTitle: 'Secretária' },
       { id: 'est1', name: 'Hayuri', roleTitle: 'Estagiária' },
-      { id: 'est2', name: 'Mariane', roleTitle: 'Estagiária' },
+      { id: 'est2', name: 'Mariana', roleTitle: 'Estagiária' },
     ];
 
     const SAMPLE_STUDENTS_BY_CLASS = {

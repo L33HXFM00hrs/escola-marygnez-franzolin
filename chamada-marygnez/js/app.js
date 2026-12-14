@@ -155,6 +155,11 @@ import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/11.6.
       });
     }
 
+    function isStudentEnrolledOnDate(student, dateISO) {
+      if (!student || !student.enrollmentDate || !dateISO) return true;
+      return dateISO >= student.enrollmentDate;
+    }
+
     // =========================================================================
     // 3. ESTADO GLOBAL DA APLICAÇÃO E FALLBACK LOCAL
     // =========================================================================
@@ -219,8 +224,9 @@ import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/11.6.
       const daysInMonth = new Date(year, monthIdx0 + 1, 0).getDate();
       const monthLabel = `${getMonthNamePtBr(monthIdx0)} / ${year}`;
 
+      const monthLastDayISO = `${year}-${String(monthIdx0 + 1).padStart(2, '0')}-${String(daysInMonth).padStart(2, '0')}`;
       const classStudents = sortClassStudents(
-        state.students.filter((s) => s.classId === cls.id)
+        state.students.filter((s) => s.classId === cls.id && isStudentEnrolledOnDate(s, monthLastDayISO))
       );
 
       const allDatesMap = getAllKnownAttendanceByDate();
@@ -257,6 +263,11 @@ import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/11.6.
 
           if (isWknd) {
             dayCells.push(`<td class="print-weekend-col">-</td>`);
+            continue;
+          }
+
+          if (!isStudentEnrolledOnDate(st, dateISO)) {
+            dayCells.push(`<td class="print-weekend-col" title="Ainda não matriculado">-</td>`);
             continue;
           }
 
@@ -1144,7 +1155,9 @@ ${sheetHtml}
         return;
       }
 
-      const classStudents = state.students.filter((s) => s.classId === classId);
+      const classStudents = state.students.filter(
+        (s) => s.classId === classId && isStudentEnrolledOnDate(s, state.selectedDate)
+      );
       if (classStudents.length === 0) return;
 
       const updates = {};
@@ -1202,7 +1215,9 @@ ${sheetHtml}
         return;
       }
 
-      const classStudents = state.students.filter((s) => s.classId === classId);
+      const classStudents = state.students.filter(
+        (s) => s.classId === classId && isStudentEnrolledOnDate(s, state.selectedDate)
+      );
       if (classStudents.length === 0) return;
 
       const updates = {};
@@ -1281,13 +1296,14 @@ ${sheetHtml}
     // 8. CÁLCULOS E ESTATÍSTICAS
     // =========================================================================
     function getSchoolStats() {
-      let total = state.students.length;
+      const enrolledStudents = state.students.filter((st) => isStudentEnrolledOnDate(st, state.selectedDate));
+      let total = enrolledStudents.length;
       let present = 0;
       let absent = 0;
       let certificate = 0;
       let pending = 0;
 
-      state.students.forEach((st) => {
+      enrolledStudents.forEach((st) => {
         const rec = state.attendanceMap[st.id];
         if (!rec || !rec.status) pending++;
         else if (rec.status === 'P') present++;
@@ -1299,7 +1315,9 @@ ${sheetHtml}
     }
 
     function getClassStats(classId) {
-      const clsStudents = state.students.filter((s) => s.classId === classId);
+      const clsStudents = state.students.filter(
+        (s) => s.classId === classId && isStudentEnrolledOnDate(s, state.selectedDate)
+      );
       let present = 0;
       let absent = 0;
       let certificate = 0;
@@ -1331,6 +1349,7 @@ ${sheetHtml}
     function getDailyAbsencesReport(filterPeriod = 'all') {
       const list = [];
       state.students.forEach((st) => {
+        if (!isStudentEnrolledOnDate(st, state.selectedDate)) return;
         const rec = state.attendanceMap[st.id];
         if (rec && (rec.status === 'F' || rec.status === 'A' || rec.status === 'T')) {
           const cls = state.classesConfig.find((c) => c.id === st.classId);
@@ -1578,7 +1597,7 @@ ${sheetHtml}
       if (!activeClass) return '';
 
       const classStudents = sortClassStudents(
-        state.students.filter((s) => s.classId === activeClass.id)
+        state.students.filter((s) => s.classId === activeClass.id && isStudentEnrolledOnDate(s, state.selectedDate))
       );
       const filteredStudents = classStudents.filter((s) =>
         s.name.toLowerCase().includes(state.searchStudent.toLowerCase())
@@ -2286,8 +2305,12 @@ ${sheetHtml}
               ${classStudents.map((st, idx) => `
                 <div class="flex items-center justify-between px-3.5 py-2.5 bg-white hover:bg-slate-50 gap-2">
                   ${state.editingStudentId === st.id ? `
-                    <form data-save-edit-student="${st.id}" class="save-edit-student-form flex-1 flex items-center gap-2">
-                      <input type="text" value="${escapeHTML(st.name)}" class="edit-student-name-input flex-1 px-2.5 py-1 border border-blue-400 rounded-lg text-sm" required />
+                    <form data-save-edit-student="${st.id}" class="save-edit-student-form flex-1 flex flex-wrap items-center gap-2">
+                      <input type="text" value="${escapeHTML(st.name)}" class="edit-student-name-input flex-1 min-w-[160px] px-2.5 py-1 border border-blue-400 rounded-lg text-sm" required />
+                      <div class="flex items-center gap-1">
+                        <label class="text-[11px] font-bold text-slate-500">Entrada:</label>
+                        <input type="date" value="${escapeHTML(st.enrollmentDate || '')}" title="Data de entrada do aluno" class="edit-student-date-input px-2 py-1 border border-blue-400 rounded-lg text-xs text-slate-700" />
+                      </div>
                       <button type="submit" class="px-2.5 py-1 bg-emerald-600 text-white text-xs font-bold rounded-lg">Salvar</button>
                       <button type="button" id="btn-cancel-edit-student" class="px-2 py-1 text-slate-500 text-xs font-bold">Cancelar</button>
                     </form>
@@ -2295,6 +2318,7 @@ ${sheetHtml}
                     <span class="text-sm font-medium text-slate-700">
                       <strong class="text-slate-400 mr-2">${idx + 1}.</strong>
                       ${escapeHTML(st.name)}
+                      ${st.enrollmentDate ? `<span class="ml-1.5 text-[10px] font-bold bg-sky-100 text-sky-900 px-1.5 py-0.5 rounded">Entrada: ${escapeHTML(formatDateDisplay(st.enrollmentDate).short)}</span>` : ''}
                       ${st.placement === 'end' ? '<span class="ml-1.5 text-[10px] font-bold bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded">Final</span>' : ''}
                     </span>
                     <div class="flex items-center gap-1">
@@ -2344,6 +2368,10 @@ ${sheetHtml}
             ${!state.isBulkMode ? `
               <form id="form-add-single-student" class="flex flex-col sm:flex-row gap-2">
                 <input id="input-single-student" type="text" placeholder="Nome completo do aluno..." class="flex-1 px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-800" required />
+                <div class="flex items-center gap-1.5 bg-white border border-slate-300 rounded-xl px-2.5 py-1.5">
+                  <label for="input-single-enrollment-date" class="text-[11px] font-bold text-slate-500 whitespace-nowrap">Entrada:</label>
+                  <input id="input-single-enrollment-date" type="date" title="Data de entrada (deixe vazio se entrou no início do ano)" class="bg-transparent text-xs sm:text-sm text-slate-700 focus:outline-none" />
+                </div>
                 ${placementSelectHTML}
                 <button type="submit" class="px-4 py-2.5 bg-blue-900 hover:bg-blue-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs shrink-0">
                   Adicionar
@@ -2355,7 +2383,13 @@ ${sheetHtml}
                   <p class="text-xs text-slate-600">
                     Cole abaixo os nomes dos alunos (<strong>um nome por linha</strong>):
                   </p>
-                  ${placementSelectHTML}
+                  <div class="flex flex-wrap items-center gap-2">
+                    <div class="flex items-center gap-1.5 bg-white border border-slate-300 rounded-xl px-2.5 py-1.5">
+                      <label for="input-bulk-enrollment-date" class="text-[11px] font-bold text-slate-500 whitespace-nowrap">Entrada:</label>
+                      <input id="input-bulk-enrollment-date" type="date" title="Data de entrada para todos da lista (opcional)" class="bg-transparent text-xs text-slate-700 focus:outline-none" />
+                    </div>
+                    ${placementSelectHTML}
+                  </div>
                 </div>
                 <textarea id="textarea-bulk-students" rows="5" placeholder="Ana Beatriz Silva&#10;Carlos Eduardo Souza&#10;Mariana Oliveira..." class="w-full p-3 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-800"></textarea>
                 <button type="button" id="btn-import-bulk" class="w-full py-2.5 bg-blue-900 hover:bg-blue-800 text-white text-sm font-bold rounded-xl shadow-xs">
@@ -3057,6 +3091,7 @@ ${sheetHtml}
         if (lines.length === 0) return;
 
         const placement = document.getElementById('select-student-placement')?.value || 'alphabetical';
+        const enrollmentDate = document.getElementById('input-bulk-enrollment-date')?.value || '';
         const baseEndOrder = getNextClassEndOrder(state.manageClassId);
         const now = Date.now();
 
@@ -3066,6 +3101,7 @@ ${sheetHtml}
               id: `${state.manageClassId}_${now}_${idx}_${Math.random().toString(36).slice(2, 5)}`,
               name,
               classId: state.manageClassId,
+              enrollmentDate,
               placement,
               endOrder: placement === 'end' ? baseEndOrder + idx + 1 : null,
               active: true,
@@ -3213,11 +3249,14 @@ ${sheetHtml}
         if (!name) return;
 
         const placement = document.getElementById('select-student-placement')?.value || 'alphabetical';
+        const dateInput = document.getElementById('input-single-enrollment-date');
+        const enrollmentDate = dateInput?.value || '';
         const now = Date.now();
         const newStudent = {
           id: `${state.manageClassId}_${now}_${Math.random().toString(36).slice(2, 6)}`,
           name,
           classId: state.manageClassId,
+          enrollmentDate,
           placement,
           endOrder: placement === 'end' ? getNextClassEndOrder(state.manageClassId) + 1 : null,
           active: true,
@@ -3233,6 +3272,7 @@ ${sheetHtml}
             return setDoc(stRef, newStudent);
           }, `Aluno(a) "${name}" adicionado(a) (${placement === 'end' ? 'ao final da chamada' : 'em ordem alfabética'})!`);
           input.value = '';
+          if (dateInput) dateInput.value = '';
         } catch (err) {
           console.error(err);
           showToast('Erro ao adicionar aluno.');
@@ -3244,16 +3284,17 @@ ${sheetHtml}
         e.preventDefault();
         const stId = e.target.dataset.saveEditStudent;
         const newName = e.target.querySelector('.edit-student-name-input').value.trim();
+        const newEnrollmentDate = e.target.querySelector('.edit-student-date-input')?.value || '';
         if (!newName) return;
 
         try {
           await persistStudentsMutation((target) => {
             if (Array.isArray(target)) {
-              return target.map((s) => s.id === stId ? { ...s, name: newName } : s);
+              return target.map((s) => s.id === stId ? { ...s, name: newName, enrollmentDate: newEnrollmentDate } : s);
             }
             const stRef = doc(db, 'artifacts', appId, 'public', 'data', 'students', stId);
-            return setDoc(stRef, { name: newName }, { merge: true });
-          }, 'Nome do aluno atualizado!');
+            return setDoc(stRef, { name: newName, enrollmentDate: newEnrollmentDate }, { merge: true });
+          }, 'Dados do aluno atualizados!');
           state.editingStudentId = null;
         } catch (err) {
           console.error(err);

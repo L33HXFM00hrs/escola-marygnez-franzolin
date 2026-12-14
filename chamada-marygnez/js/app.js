@@ -971,11 +971,15 @@ ${sheetHtml}
         state.cloudAttendanceCache = {};
       }
 
+      const cachedDay =
+        (state.cloudAttendanceCache && state.cloudAttendanceCache[dateISO]) ||
+        (state.localDb.attendanceByDate && state.localDb.attendanceByDate[dateISO]) ||
+        {};
+      state.attendanceMap = buildEffectiveAttendanceMap(dateISO, cachedDay);
+      renderAll();
+
       if (!state.isCloudMode || !state.user) {
-        const rawDay = (state.localDb.attendanceByDate && state.localDb.attendanceByDate[dateISO]) || {};
-        state.attendanceMap = buildEffectiveAttendanceMap(dateISO, rawDay);
         setSyncStatus(false);
-        renderAll();
         return;
       }
 

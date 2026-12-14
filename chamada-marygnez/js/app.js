@@ -126,13 +126,33 @@ import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/11.6.
             id: `${classId}_st_${idx + 1}`,
             name,
             classId,
+            placement: 'alphabetical',
+            endOrder: null,
             active: true,
             createdAt: Date.now() + idx,
           });
         });
       });
-      list.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
-      return list;
+      return sortClassStudents(list);
+    }
+
+    function sortClassStudents(list) {
+      return [...list].sort((a, b) => {
+        const aIsEnd = a.placement === 'end';
+        const bIsEnd = b.placement === 'end';
+
+        if (aIsEnd !== bIsEnd) {
+          return aIsEnd ? 1 : -1;
+        }
+
+        if (aIsEnd && bIsEnd) {
+          const orderA = Number(a.endOrder ?? a.createdAt ?? 0);
+          const orderB = Number(b.endOrder ?? b.createdAt ?? 0);
+          if (orderA !== orderB) return orderA - orderB;
+        }
+
+        return String(a.name || '').localeCompare(String(b.name || ''), 'pt-BR');
+      });
     }
 
     // =========================================================================
@@ -199,9 +219,9 @@ import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/11.6.
       const daysInMonth = new Date(year, monthIdx0 + 1, 0).getDate();
       const monthLabel = `${getMonthNamePtBr(monthIdx0)} / ${year}`;
 
-      const classStudents = state.students
-        .filter((s) => s.classId === cls.id)
-        .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+      const classStudents = sortClassStudents(
+        state.students.filter((s) => s.classId === cls.id)
+      );
 
       const allDatesMap = getAllKnownAttendanceByDate();
 
@@ -528,7 +548,7 @@ ${sheetHtml}
       peTeachers: initialLocalDb.peTeachers || [...DEFAULT_PE_TEACHERS],
       inspectors: initialLocalDb.inspectors || [...DEFAULT_INSPECTORS],
       leadership: initialLocalDb.leadership || [...DEFAULT_LEADERSHIP],
-      students: initialLocalDb.students || buildDefaultStudentsList(),
+      students: sortClassStudents(initialLocalDb.students || buildDefaultStudentsList()),
       attendanceMap: (initialLocalDb.attendanceByDate && initialLocalDb.attendanceByDate[getTodayLocalISO()]) || {},
       localDb: initialLocalDb,
       unsubAttendance: null,
@@ -701,7 +721,6 @@ ${sheetHtml}
       });
       if (matched.length > 0) return matched;
 
-      // Verifica se é professor de Educação Física
       const peMatch = (state.peTeachers || []).find((pe) => {
         const pName = normalizePersonName(pe.name);
         return pName && (n === pName || n.includes(pName) || pName.includes(n));
@@ -808,9 +827,7 @@ ${sheetHtml}
       const candidates = [
         ...state.inspectors.map((i) => ({
           label: i.name,
-          tag: normalizePersonName(i.name).startsWith('letícia') || normalizePersonName(i.name).startsWith('leticia')
-            ? 'Inspetora'
-            : 'Inspetora',
+          tag: 'Inspetora',
           badgeClass: 'bg-blue-100 text-blue-900',
         })),
         ...state.classesConfig.map((c) => ({
@@ -873,7 +890,6 @@ ${sheetHtml}
     function buildEffectiveAttendanceMap(dateISO, rawDayRecords) {
       const merged = { ...(rawDayRecords || {}) };
 
-      // Coleta todos os registros conhecidos de datas <= dateISO (modo local ou cache de nuvem)
       const allDatesMap = { ...(state.localDb?.attendanceByDate || {}) };
       if (state.cloudAttendanceCache) {
         Object.entries(state.cloudAttendanceCache).forEach(([dKey, recs]) => {
@@ -886,12 +902,10 @@ ${sheetHtml}
 
       state.students.forEach((st) => {
         const currentRec = merged[st.id];
-        // Se já existe um registro explícito neste dia, mantém como está
         if (currentRec && currentRec.status) {
           return;
         }
 
-        // Procura o último status registrado em datas anteriores ou iguais a dateISO
         let latestTransferRec = null;
         let activeCertificateRec = null;
 
@@ -917,7 +931,6 @@ ${sheetHtml}
                 activeCertificateRec = null;
               }
             } else {
-              // Se recebeu outro status (ex.: P ou F), limpa transferência ou atestado anterior
               latestTransferRec = null;
               activeCertificateRec = null;
             }
@@ -960,7 +973,6 @@ ${sheetHtml}
       }
       setSyncStatus(true);
 
-      // Escuta toda a coleção de chamadas diárias para herdar transferências de dias anteriores em tempo real
       const allAttendanceColRef = collection(db, 'artifacts', appId, 'public', 'data', 'daily_attendance');
       state.unsubAttendance = onSnapshot(
         allAttendanceColRef,
@@ -992,7 +1004,6 @@ ${sheetHtml}
         return;
       }
 
-      // 1. Configurações das turmas e professores
       const configDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'school_settings', 'main');
       onSnapshot(
         configDocRef,
@@ -1029,7 +1040,6 @@ ${sheetHtml}
         (err) => console.error('Erro configurações:', err)
       );
 
-      // 2. Lista de alunos da escola
       const studentsColRef = collection(db, 'artifacts', appId, 'public', 'data', 'students');
       onSnapshot(
         studentsColRef,
@@ -1053,8 +1063,7 @@ ${sheetHtml}
                 loaded.push({ id: docSnap.id, ...data });
               }
             });
-            loaded.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
-            state.students = loaded;
+            state.students = sortClassStudents(loaded);
           }
 
           document.getElementById('loading-screen').classList.add('hidden');
@@ -1066,7 +1075,6 @@ ${sheetHtml}
         }
       );
 
-      // 3. Chamada do dia selecionado
       subscribeToDailyAttendance(state.selectedDate);
       setTimeout(() => {
         hideLoadingScreen();
@@ -1252,9 +1260,7 @@ ${sheetHtml}
         const nextList = mutatorFn(currentList);
         state.localDb.students = nextList;
         saveLocalDatabase(state.localDb);
-        state.students = nextList
-          .filter((s) => s.active !== false)
-          .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+        state.students = sortClassStudents(nextList.filter((s) => s.active !== false));
         renderAll();
         if (successMessage) showToast(successMessage);
         return;
@@ -1263,6 +1269,12 @@ ${sheetHtml}
       if (!state.user) return;
       await mutatorFn(db, appId);
       if (successMessage) showToast(successMessage);
+    }
+
+    function getNextClassEndOrder(classId) {
+      return state.students
+        .filter((s) => s.classId === classId && s.placement === 'end')
+        .reduce((max, s) => Math.max(max, Number(s.endOrder ?? s.createdAt ?? 0)), Date.now());
     }
 
     // =========================================================================
@@ -1281,7 +1293,6 @@ ${sheetHtml}
         else if (rec.status === 'P') present++;
         else if (rec.status === 'F') absent++;
         else if (rec.status === 'A') certificate++;
-        // Alunos transferidos ('T') não ficam como pendentes de presença/falta
       });
 
       return { total, present, absent, certificate, pending };
@@ -1566,7 +1577,9 @@ ${sheetHtml}
       const activeClass = state.classesConfig.find((c) => c.id === state.selectedClassId) || state.classesConfig[0];
       if (!activeClass) return '';
 
-      const classStudents = state.students.filter((s) => s.classId === activeClass.id);
+      const classStudents = sortClassStudents(
+        state.students.filter((s) => s.classId === activeClass.id)
+      );
       const filteredStudents = classStudents.filter((s) =>
         s.name.toLowerCase().includes(state.searchStudent.toLowerCase())
       );
@@ -1715,6 +1728,7 @@ ${sheetHtml}
             const rec = state.attendanceMap[student.id] || {};
             const status = rec.status;
             const hasFullAccess = isFullAccessUser();
+            const isEndStudent = student.placement === 'end';
 
             if (status === 'T') {
               const transferDateFormatted = rec.transferDate ? formatDateDisplay(rec.transferDate).short : '';
@@ -1769,6 +1783,7 @@ ${sheetHtml}
                         <h3 class="text-base font-bold text-slate-800 leading-snug">
                           ${escapeHTML(student.name)}
                         </h3>
+                        
                         ${status === 'A' ? '<span class="text-[11px] font-extrabold bg-blue-100 text-blue-900 px-2 py-0.5 rounded-md">Com Atestado</span>' : ''}
                       </div>
                       ${rec.updatedBy ? `<p class="text-[11px] text-slate-400 mt-0.5">Atualizado por: ${escapeHTML(rec.updatedBy)}</p>` : ''}
@@ -2033,7 +2048,6 @@ ${sheetHtml}
         datesToClear.add(shiftDateISO(startDate, offset));
       }
 
-      // Garante remoção mesmo em datas futuras caso certificateDays ou startDate abranjam dias à frente
       const allKnownDates = Object.keys({
         ...(state.localDb?.attendanceByDate || {}),
         ...(state.cloudAttendanceCache || {}),
@@ -2252,7 +2266,9 @@ ${sheetHtml}
       const body = document.getElementById('manage-modal-body');
 
       if (state.manageTab === 'students') {
-        const classStudents = state.students.filter((s) => s.classId === state.manageClassId);
+        const classStudents = sortClassStudents(
+          state.students.filter((s) => s.classId === state.manageClassId)
+        );
         const classTabs = state.classesConfig.map((cls) => `
           <button type="button" data-manage-class="${cls.id}" class="manage-class-btn py-2 px-2 rounded-xl text-xs font-bold border transition ${
             state.manageClassId === cls.id
@@ -2279,6 +2295,7 @@ ${sheetHtml}
                     <span class="text-sm font-medium text-slate-700">
                       <strong class="text-slate-400 mr-2">${idx + 1}.</strong>
                       ${escapeHTML(st.name)}
+                      ${st.placement === 'end' ? '<span class="ml-1.5 text-[10px] font-bold bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded">Final</span>' : ''}
                     </span>
                     <div class="flex items-center gap-1">
                       <button type="button" data-edit-student="${st.id}" class="edit-student-btn px-2 py-1 text-xs font-bold text-blue-800 hover:bg-blue-50 rounded-lg">
@@ -2293,6 +2310,16 @@ ${sheetHtml}
               `).join('')}
             </div>
           `;
+
+        const placementSelectHTML = `
+          <select
+            id="select-student-placement"
+            class="px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-800"
+          >
+            <option value="alphabetical">Ordem alfabética</option>
+            <option value="end">Ao final da chamada</option>
+          </select>
+        `;
 
         body.innerHTML = `
           <div>
@@ -2315,17 +2342,21 @@ ${sheetHtml}
             </div>
 
             ${!state.isBulkMode ? `
-              <form id="form-add-single-student" class="flex gap-2">
+              <form id="form-add-single-student" class="flex flex-col sm:flex-row gap-2">
                 <input id="input-single-student" type="text" placeholder="Nome completo do aluno..." class="flex-1 px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-800" required />
-                <button type="submit" class="px-4 py-2.5 bg-blue-900 hover:bg-blue-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs">
+                ${placementSelectHTML}
+                <button type="submit" class="px-4 py-2.5 bg-blue-900 hover:bg-blue-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs shrink-0">
                   Adicionar
                 </button>
               </form>
             ` : `
               <div class="space-y-2.5">
-                <p class="text-xs text-slate-600">
-                  Cole abaixo os nomes dos alunos (<strong>um nome por linha</strong>) para cadastrar toda a sala de uma vez:
-                </p>
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <p class="text-xs text-slate-600">
+                    Cole abaixo os nomes dos alunos (<strong>um nome por linha</strong>):
+                  </p>
+                  ${placementSelectHTML}
+                </div>
                 <textarea id="textarea-bulk-students" rows="5" placeholder="Ana Beatriz Silva&#10;Carlos Eduardo Souza&#10;Mariana Oliveira..." class="w-full p-3 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-800"></textarea>
                 <button type="button" id="btn-import-bulk" class="w-full py-2.5 bg-blue-900 hover:bg-blue-800 text-white text-sm font-bold rounded-xl shadow-xs">
                   Importar Lista de Alunos
@@ -2533,7 +2564,6 @@ ${sheetHtml}
         return;
       }
 
-      // Abrir / Fechar / Confirmar modal de identificação ("Quem está fazendo a chamada?")
       if (e.target.closest('#btn-change-who')) {
         openWhoModal();
         return;
@@ -2548,7 +2578,6 @@ ${sheetHtml}
         document.getElementById('who-custom-input').value = chosenName;
         syncPasswordFieldVisibility(chosenName, 'who-password-box', 'who-password-input');
 
-        // Atualiza destaque visual na lista
         document.querySelectorAll('.who-choice-btn').forEach((btn) => {
           const isMatch = btn.dataset.whoChoice === chosenName;
           btn.className = `who-choice-btn w-full text-left px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-between transition ${
@@ -2681,7 +2710,6 @@ ${sheetHtml}
         return;
       }
 
-      // Ao clicar em Presente / Falta / Atestado / Transferido, exige confirmação do responsável na 1ª ação da sessão
       const statusBtn = e.target.closest('.status-btn');
       if (statusBtn) {
         const studentId = statusBtn.dataset.studentId;
@@ -2732,7 +2760,6 @@ ${sheetHtml}
           const prevRec = state.attendanceMap[stId] || {};
           const startDate = prevRec.transferDate || state.selectedDate;
 
-          // Remove marcação 'T' do dia selecionado e de datas posteriores herdadas no modo local ou nuvem
           const clearedRecord = {
             status: '',
             note: '',
@@ -2812,7 +2839,6 @@ ${sheetHtml}
         return;
       }
 
-      // Ao clicar em "Marcar Todos Presentes", também garante confirmação do responsável
       const markAllBtn = e.target.closest('#btn-mark-all-present');
       if (markAllBtn) {
         const classId = markAllBtn.dataset.classId;
@@ -2822,7 +2848,6 @@ ${sheetHtml}
         return;
       }
 
-      // Ao clicar em "Todos Faltaram", também garante confirmação do responsável
       const markAllAbsentBtn = e.target.closest('#btn-mark-all-absent');
       if (markAllAbsentBtn) {
         const classId = markAllAbsentBtn.dataset.classId;
@@ -3031,32 +3056,32 @@ ${sheetHtml}
         const lines = textarea.value.split(String.fromCharCode(10)).map((l) => l.trim()).filter((l) => l.length > 0);
         if (lines.length === 0) return;
 
+        const placement = document.getElementById('select-student-placement')?.value || 'alphabetical';
+        const baseEndOrder = getNextClassEndOrder(state.manageClassId);
+        const now = Date.now();
+
         try {
           await persistStudentsMutation((target) => {
+            const createdStudents = lines.map((name, idx) => ({
+              id: `${state.manageClassId}_${now}_${idx}_${Math.random().toString(36).slice(2, 5)}`,
+              name,
+              classId: state.manageClassId,
+              placement,
+              endOrder: placement === 'end' ? baseEndOrder + idx + 1 : null,
+              active: true,
+              createdAt: now + idx,
+            }));
+
             if (Array.isArray(target)) {
-              const added = lines.map((name, idx) => ({
-                id: `${state.manageClassId}_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 5)}`,
-                name,
-                classId: state.manageClassId,
-                active: true,
-                createdAt: Date.now() + idx,
-              }));
-              return [...target, ...added];
+              return [...target, ...createdStudents];
             }
             const batch = writeBatch(target);
-            lines.forEach((name, idx) => {
-              const newId = `${state.manageClassId}_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 5)}`;
-              const stRef = doc(db, 'artifacts', appId, 'public', 'data', 'students', newId);
-              batch.set(stRef, {
-                id: newId,
-                name,
-                classId: state.manageClassId,
-                active: true,
-                createdAt: Date.now() + idx,
-              });
+            createdStudents.forEach((st) => {
+              const stRef = doc(db, 'artifacts', appId, 'public', 'data', 'students', st.id);
+              batch.set(stRef, st);
             });
             return batch.commit();
-          }, `${lines.length} alunos importados com sucesso!`);
+          }, `${lines.length} alunos importados (${placement === 'end' ? 'ao final da chamada' : 'em ordem alfabética'})!`);
           state.isBulkMode = false;
         } catch (err) {
           console.error(err);
@@ -3187,12 +3212,16 @@ ${sheetHtml}
         const name = input.value.trim();
         if (!name) return;
 
+        const placement = document.getElementById('select-student-placement')?.value || 'alphabetical';
+        const now = Date.now();
         const newStudent = {
-          id: `${state.manageClassId}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          id: `${state.manageClassId}_${now}_${Math.random().toString(36).slice(2, 6)}`,
           name,
           classId: state.manageClassId,
+          placement,
+          endOrder: placement === 'end' ? getNextClassEndOrder(state.manageClassId) + 1 : null,
           active: true,
-          createdAt: Date.now(),
+          createdAt: now,
         };
 
         try {
@@ -3202,7 +3231,7 @@ ${sheetHtml}
             }
             const stRef = doc(db, 'artifacts', appId, 'public', 'data', 'students', newStudent.id);
             return setDoc(stRef, newStudent);
-          }, `Aluno(a) "${name}" adicionado(a)!`);
+          }, `Aluno(a) "${name}" adicionado(a) (${placement === 'end' ? 'ao final da chamada' : 'em ordem alfabética'})!`);
           input.value = '';
         } catch (err) {
           console.error(err);

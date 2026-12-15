@@ -1,5 +1,10 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
+  <link
+  rel="icon"
+  type="image/svg+xml"
+  href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231e3a8a'/%3E%3Cpath d='M32 14L8 25l24 11 20-9.17V41h4V25L32 14zm-14 19.5v11.2c0 4.5 6.27 8.3 14 8.3s14-3.8 14-8.3V33.5L32 41l-14-7.5z' fill='%23ffffff'/%3E%3C/svg%3E"
+/>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -52,12 +57,29 @@
         <label for="gate-who-password-input" class="block text-xs font-bold text-amber-950">
           Senha:
         </label>
-        <input
-          id="gate-who-password-input"
-          type="password"
-          placeholder="Digite a senha..."
-          class="w-full px-3.5 py-2 bg-white border border-amber-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-800"
-        />
+        <div class="relative flex items-center">
+          <input
+            id="gate-who-password-input"
+            type="password"
+            placeholder="Digite a senha..."
+            class="w-full pl-3.5 pr-11 py-2 bg-white border border-amber-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-800"
+          />
+          <button
+            type="button"
+            data-toggle-password="gate-who-password-input"
+            aria-label="Mostrar ou ocultar senha"
+            title="Mostrar ou ocultar senha"
+            class="toggle-password-btn absolute right-2 p-1.5 text-slate-500 hover:text-blue-900 rounded-lg transition"
+          >
+            <svg class="eye-open w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+            </svg>
+            <svg class="eye-closed w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+            </svg>
+          </button>
+        </div>
       </div>
 
       <button
@@ -252,7 +274,7 @@
             </span>
           </button>
 
-                    <button
+          <button
             id="btn-open-cloud-connect"
             type="button"
             class="hidden flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-3.5 py-2.5 bg-indigo-50 text-indigo-900 hover:bg-indigo-100 border border-indigo-200 rounded-xl text-xs sm:text-sm font-bold transition"
@@ -264,7 +286,7 @@
             <span>Conectar na Nuvem</span>
           </button>
 
-                    <button
+          <button
             id="btn-open-month-print"
             type="button"
             class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-3.5 py-2.5 bg-slate-100 text-slate-800 hover:bg-slate-200 border border-slate-300 rounded-xl text-xs sm:text-sm font-bold transition"
@@ -376,12 +398,29 @@
         <label for="who-password-input" class="block text-xs font-bold text-amber-950">
           Senha:
         </label>
-        <input
-          id="who-password-input"
-          type="password"
-          placeholder="Digite a senha..."
-          class="w-full px-3.5 py-2 bg-white border border-amber-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-800"
-        />
+        <div class="relative flex items-center">
+          <input
+            id="who-password-input"
+            type="password"
+            placeholder="Digite a senha..."
+            class="w-full pl-3.5 pr-11 py-2 bg-white border border-amber-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-800"
+          />
+          <button
+            type="button"
+            data-toggle-password="who-password-input"
+            aria-label="Mostrar ou ocultar senha"
+            title="Mostrar ou ocultar senha"
+            class="toggle-password-btn absolute right-2 p-1.5 text-slate-500 hover:text-blue-900 rounded-lg transition"
+          >
+            <svg class="eye-open w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+            </svg>
+            <svg class="eye-closed w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+            </svg>
+          </button>
+        </div>
       </div>
 
       <div class="flex items-center justify-end gap-2 pt-1">
@@ -623,11 +662,19 @@
         </button>
         <button
           type="button"
+          data-manage-tab="calendar"
+          class="manage-tab-btn px-4 py-2.5 text-xs sm:text-sm font-bold rounded-t-xl border-t border-x transition bg-transparent text-slate-500 border-transparent hover:text-slate-700"
+        >
+          3. Férias e Feriados
+        </button>
+        <button
+          type="button"
           data-manage-tab="cloud"
           class="manage-tab-btn px-4 py-2.5 text-xs sm:text-sm font-bold rounded-t-xl border-t border-x transition bg-transparent text-slate-500 border-transparent hover:text-slate-700"
         >
-          3. Nuvem / Vercel (Firebase)
+          4 . Nuvem/Firebase
         </button>
+        
       </div>
 
       <div id="manage-modal-body" class="p-5 overflow-y-auto flex-1 space-y-5"></div>

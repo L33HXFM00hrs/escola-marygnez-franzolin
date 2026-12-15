@@ -1848,10 +1848,34 @@ function isStudentExcludedFromActiveCountOnDate(student, dateISO) {
   return false;
 }
 
+function getEffectiveReportPeriodFilter(requestedPeriod = 'all') {
+  if (isRestrictedTeacherUser()) {
+    const assignedIds = getTeacherAssignedClassIds();
+    const assignedClasses = state.classesConfig.filter((c) => assignedIds.includes(c.id));
+    const periods = [...new Set(assignedClasses.map((c) => c.period).filter(Boolean))];
+    if (periods.length === 1) {
+      return periods[0];
+    }
+  }
+  return requestedPeriod;
+}
+
+function getAllowedReportClassIds(filterPeriod = 'all') {
+  const effectivePeriod = getEffectiveReportPeriodFilter(filterPeriod);
+  let allowed = state.classesConfig.filter((c) =>
+    effectivePeriod === 'all' ? true : c.period === effectivePeriod
+  );
+
+  if (isRestrictedTeacherUser()) {
+    const assignedIds = new Set(getTeacherAssignedClassIds());
+    allowed = allowed.filter((c) => assignedIds.has(c.id));
+  }
+
+  return new Set(allowed.map((c) => c.id));
+}
+
 function getSchoolStats(periodFilter = 'all') {
-  const allowedClassIds = periodFilter && periodFilter !== 'all'
-    ? new Set(state.classesConfig.filter((c) => c.period === periodFilter).map((c) => c.id))
-    : null;
+  const allowedClassIds = getAllowedReportClassIds(periodFilter);
 
   let total = 0;
   let present = 0;
@@ -1860,7 +1884,7 @@ function getSchoolStats(periodFilter = 'all') {
   let pending = 0;
 
   state.students.forEach((st) => {
-    if (allowedClassIds && !allowedClassIds.has(st.classId)) return;
+    if (!allowedClassIds.has(st.classId)) return;
     if (isStudentExcludedFromActiveCountOnDate(st, state.selectedDate)) return;
 
     total++;
@@ -1910,61 +1934,98 @@ function getClassStats(classId) {
   };
 }
 
+function isTransferredOnSelectedDate(student, rec) {
+  const tInfo = getStudentTransferInfo(student.id);
+  const transferDate = student.transferDate || rec?.transferDate || tInfo?.transferDate || '';
+  if (!transferDate) {
+    return rec?.status === 'T';
+  }
+  return transferDate === state.selectedDate;
+}
+
+function isReallocatedOnSelectedDate(student, rec) {
+  const relInfo = getStudentReallocationInfo(student);
+  const reallocDate = student.reallocatedDate || relInfo?.reallocatedDate || '';
+  if (reallocDate) {
+    return reallocDate === state.selectedDate;
+  }
+  return rec?.status === 'R';
+}
+
 function getDailyAbsencesReport(filterPeriod = 'all') {
+  const allowedClassIds = getAllowedReportClassIds(filterPeriod);
   const list = [];
+
   state.students.forEach((st) => {
     if (!isStudentEnrolledOnDate(st, state.selectedDate)) return;
     const rec = state.attendanceMap[st.id];
     const relInfo = getStudentReallocationInfo(st);
-    const isReallocatedOnDate = Boolean(relInfo && state.selectedDate >= relInfo.reallocatedDate);
+    const tInfo = getStudentTransferInfo(st.id);
+    const transferDate = st.transferDate || rec?.transferDate || tInfo?.transferDate || '';
 
-    if (rec && (rec.status === 'F' || rec.status === 'A' || rec.status === 'T')) {
+    const isTransferredToday = isTransferredOnSelectedDate(st, rec);
+    const isReallocatedToday = isReallocatedOnSelectedDate(st, rec);
+
+    // Ignora transferidos ou remanejados em outros dias
+    if ((rec?.status === 'T' || Boolean(transferDate)) && !isTransferredToday) {
+      return;
+    }
+    if ((rec?.status === 'R' || st.status === 'R' || Boolean(relInfo)) && !isReallocatedToday) {
+      return;
+    }
+
+    if (isTransferredToday) {
+      if (!allowedClassIds.has(st.classId)) return;
       const cls = state.classesConfig.find((c) => c.id === st.classId);
-      if (filterPeriod === 'all' || (cls && cls.period === filterPeriod)) {
-        list.push({
-          student: st,
-          classInfo: cls,
-          status: rec.status,
-          note: rec.note || '',
-          cid: rec.cid || '',
-          certificateDays: rec.certificateDays || '',
-          transferDate: rec.transferDate || '',
-          reallocatedInfo: relInfo,
-          updatedBy: rec.updatedBy || '',
-        });
-      }
-    } else if (isStudentReallocatedInPlaceOnDate(st, state.selectedDate)) {
+      list.push({
+        student: st,
+        classInfo: cls,
+        status: 'T',
+        note: '',
+        cid: '',
+        certificateDays: '',
+        transferDate,
+        reallocatedInfo: relInfo,
+        updatedBy: st.transferredBy || rec?.updatedBy || '',
+      });
+      return;
+    }
+
+    if (isReallocatedToday) {
+      const targetClassId = relInfo?.toClassId || st.classId;
+      if (!allowedClassIds.has(targetClassId)) return;
+      const cls = state.classesConfig.find((c) => c.id === targetClassId);
+      list.push({
+        student: st,
+        classInfo: cls,
+        status: 'R',
+        note: '',
+        cid: '',
+        certificateDays: '',
+        transferDate: '',
+        reallocatedInfo: relInfo,
+        updatedBy: st.reallocatedBy || rec?.updatedBy || '',
+      });
+      return;
+    }
+
+    if (rec && (rec.status === 'F' || rec.status === 'A')) {
+      if (!allowedClassIds.has(st.classId)) return;
       const cls = state.classesConfig.find((c) => c.id === st.classId);
-      if (filterPeriod === 'all' || (cls && cls.period === filterPeriod)) {
-        list.push({
-          student: st,
-          classInfo: cls,
-          status: 'R',
-          note: '',
-          cid: '',
-          certificateDays: '',
-          transferDate: '',
-          reallocatedInfo: relInfo,
-          updatedBy: st.reallocatedBy || '',
-        });
-      }
-    } else if (isReallocatedOnDate && state.selectedDate === relInfo.reallocatedDate) {
-      const cls = state.classesConfig.find((c) => c.id === st.classId);
-      if (filterPeriod === 'all' || (cls && cls.period === filterPeriod)) {
-        list.push({
-          student: st,
-          classInfo: cls,
-          status: 'R',
-          note: '',
-          cid: '',
-          certificateDays: '',
-          transferDate: '',
-          reallocatedInfo: relInfo,
-          updatedBy: st.reallocatedBy || '',
-        });
-      }
+      list.push({
+        student: st,
+        classInfo: cls,
+        status: rec.status,
+        note: rec.note || '',
+        cid: rec.cid || '',
+        certificateDays: rec.certificateDays || '',
+        transferDate: '',
+        reallocatedInfo: relInfo,
+        updatedBy: rec.updatedBy || '',
+      });
     }
   });
+
   list.sort((a, b) => {
     const cA = a.classInfo?.id || '';
     const cB = b.classInfo?.id || '';
@@ -2916,25 +2977,44 @@ function closeTransferModal() {
 }
 
 function renderReportModalContent() {
+  const effectivePeriod = getEffectiveReportPeriodFilter(state.periodFilter);
+  const isTeacherScoped = isRestrictedTeacherUser();
   const dateInfo = formatDateDisplay(state.selectedDate);
-  document.getElementById('report-modal-title').textContent = `Resumo de Faltas e Atestados — ${dateInfo.short}`;
-  document.getElementById('report-modal-subtitle').textContent = `${dateInfo.weekday} • Escola Marygnez Franzolin`;
+
+  document.getElementById('report-modal-title').textContent = isTeacherScoped
+    ? `Resumo da Minha Sala — ${dateInfo.short}`
+    : `Resumo de Faltas e Atestados — ${dateInfo.short}`;
+
+  const teacherClassesLabel = isTeacherScoped
+    ? state.classesConfig
+        .filter((c) => getTeacherAssignedClassIds().includes(c.id))
+        .map((c) => c.name)
+        .join(', ')
+    : '';
+
+  document.getElementById('report-modal-subtitle').textContent = isTeacherScoped
+    ? `${teacherClassesLabel} • ${dateInfo.weekday} • Escola Marygnez Franzolin`
+    : `${dateInfo.weekday} • Escola Marygnez Franzolin`;
 
   document.querySelectorAll('.report-period-btn').forEach((btn) => {
-    if (btn.dataset.period === state.periodFilter) {
+    const btnPeriod = btn.dataset.period;
+    const isBlockedForTeacher = isTeacherScoped && btnPeriod !== effectivePeriod;
+    btn.classList.toggle('hidden', isBlockedForTeacher);
+
+    if (btnPeriod === effectivePeriod) {
       btn.className = 'report-period-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-900 text-white';
     } else {
       btn.className = 'report-period-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-600 border border-slate-200';
     }
   });
 
-  const list = getDailyAbsencesReport(state.periodFilter);
+  const list = getDailyAbsencesReport(effectivePeriod);
   const container = document.getElementById('report-list-container');
 
   if (list.length === 0) {
     container.innerHTML = `
       <div class="text-center py-10">
-        <p class="font-bold text-slate-700">Nenhuma falta, atestado ou movimentação neste filtro!</p>
+        <p class="font-bold text-slate-700">Nenhuma falta, atestado ou movimentação do dia neste filtro!</p>
         <p class="text-xs text-slate-400 mt-1">Todos os alunos avaliados estão presentes.</p>
       </div>
     `;
@@ -2995,15 +3075,26 @@ function renderReportModalContent() {
 }
 
 function copyWhatsAppSummary() {
+  const effectivePeriod = getEffectiveReportPeriodFilter(state.periodFilter);
+  const isTeacherScoped = isRestrictedTeacherUser();
   const dateInfo = formatDateDisplay(state.selectedDate);
-  const stats = getSchoolStats(state.periodFilter);
-  const list = getDailyAbsencesReport(state.periodFilter);
+  const stats = getSchoolStats(effectivePeriod);
+  const list = getDailyAbsencesReport(effectivePeriod);
+
+  const scopeTitle = isTeacherScoped
+    ? state.classesConfig
+        .filter((c) => getTeacherAssignedClassIds().includes(c.id))
+        .map((c) => c.name)
+        .join(', ')
+    : 'ESCOLA MARYGNEZ FRANZOLIN';
+
+  const summaryHeading = isTeacherScoped ? '*Resumo da Sala:*' : '*Resumo Geral:*';
 
   const lines = [
-    `📋 *CHAMADA - ESCOLA MARYGNEZ FRANZOLIN*`,
+    `📋 *CHAMADA - ${scopeTitle}*`,
     `📅 Data: *${dateInfo.short}* (${dateInfo.weekday})`,
     ``,
-    `📊 *Resumo Geral:*`,
+    summaryHeading,
     `✅ Presentes: ${stats.present}`,
     `❌ Faltas: ${stats.absent}`,
     `📄 Atestados: ${stats.certificate}`,
@@ -3013,7 +3104,12 @@ function copyWhatsAppSummary() {
   ];
 
   if (list.length > 0) {
-    const periodLabel = state.periodFilter === 'all' ? 'Todos os Períodos' : state.periodFilter;
+    const periodLabel = isTeacherScoped
+      ? scopeTitle
+      : effectivePeriod === 'all'
+      ? 'Todos os Períodos'
+      : effectivePeriod;
+
     lines.push(`🚨 *Ocorrências / Ausências (${periodLabel}):*`);
     list.forEach((item) => {
       if (item.status === 'R') {

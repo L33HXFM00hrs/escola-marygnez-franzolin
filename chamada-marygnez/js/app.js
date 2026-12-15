@@ -438,6 +438,7 @@ function buildMonthSheetHTML(classId, yearMonth) {
     let totalF = 0;
     const studentCertDays = [];
     const studentCertObs = [];
+    const crossMonthCertNotes = new Set();
     const relInfo = getStudentReallocationInfo(st);
 
     const dayCells = [];
@@ -447,6 +448,28 @@ function buildMonthSheetHTML(classId, yearMonth) {
       const dow = dObj.getDay();
       const isWknd = dow === 0 || dow === 6;
       const nonClassInfo = getNonClassDayInfo(dateISO);
+      const rec = allDatesMap[dateISO]?.[st.id] || {};
+
+      if (rec.status === 'A') {
+        const dayStr = `${String(day).padStart(2, '0')}/${String(monthIdx0 + 1).padStart(2, '0')}`;
+        const offLabel = nonClassInfo ? nonClassInfo.label : (isWknd ? 'fim de semana' : '');
+        studentCertDays.push(offLabel ? `${dayStr} (${offLabel})` : dayStr);
+
+        const certDetail = formatCertificateSummary(rec);
+        if (certDetail && !studentCertObs.includes(certDetail)) {
+          studentCertObs.push(certDetail);
+        }
+
+        const certDays = Math.max(1, Number(rec.certificateDays || 1));
+        const startDate = rec.certificateStartDate || dateISO;
+        const endDate = shiftDateISO(startDate, certDays - 1);
+
+        if (startDate < monthFirstDayISO || endDate > monthLastDayISO) {
+          crossMonthCertNotes.add(
+            `atestado de ${certDays} ${certDays === 1 ? 'dia' : 'dias'} (${formatDateDisplay(startDate).short} a ${formatDateDisplay(endDate).short})`
+          );
+        }
+      }
 
       if (isWknd || nonClassInfo) {
         const offTitle = nonClassInfo ? ` title="${escapeHTML(nonClassInfo.label)}"` : '';
@@ -471,7 +494,6 @@ function buildMonthSheetHTML(classId, yearMonth) {
 
       const transferInfo = getStudentTransferInfo(st.id, allDatesMap);
       const isTransferredDay = Boolean(transferInfo && transferInfo.transferDate && dateISO >= transferInfo.transferDate);
-      const rec = allDatesMap[dateISO]?.[st.id] || {};
       let symbol = '';
       if (isTransferredDay || rec.status === 'T') {
         symbol = 'T';
@@ -486,11 +508,6 @@ function buildMonthSheetHTML(classId, yearMonth) {
       } else if (rec.status === 'A') {
         symbol = 'F';
         totalF++;
-        studentCertDays.push(`${String(day).padStart(2, '0')}/${String(monthIdx0 + 1).padStart(2, '0')}`);
-        const certDetail = formatCertificateSummary(rec);
-        if (certDetail && !studentCertObs.includes(certDetail)) {
-          studentCertObs.push(certDetail);
-        }
       }
 
       dayCells.push(`<td>${symbol}</td>`);
@@ -498,9 +515,12 @@ function buildMonthSheetHTML(classId, yearMonth) {
 
     if (studentCertDays.length > 0) {
       const daysStr = studentCertDays.join(', ');
+      const extraRange = crossMonthCertNotes.size > 0
+        ? ` [${[...crossMonthCertNotes].join('; ')}]`
+        : '';
       const obsStr = studentCertObs.length > 0 ? ` — ${studentCertObs.join(' / ')}` : '';
       certificateNotes.push(
-        `<li><strong>${escapeHTML(st.name)}:</strong> ${studentCertDays.length} ${studentCertDays.length === 1 ? 'dia' : 'dias'} de atestado (${escapeHTML(daysStr)})${escapeHTML(obsStr)}</li>`
+        `<li><strong>${escapeHTML(st.name)}:</strong> ${studentCertDays.length} ${studentCertDays.length === 1 ? 'dia' : 'dias'} de atestado no mês (${escapeHTML(daysStr)})${escapeHTML(extraRange)}${escapeHTML(obsStr)}</li>`
       );
     }
 

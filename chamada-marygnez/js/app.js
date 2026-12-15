@@ -566,10 +566,15 @@ function buildMonthSheetHTML(classId, yearMonth) {
       );
     }
 
+    const laudoCellText = st.medicalReport && String(st.medicalReport).trim()
+      ? String(st.medicalReport).trim()
+      : '-';
+
     return `
       <tr>
         <td>${idx + 1}</td>
         <td class="col-student">${escapeHTML(st.name)}</td>
+        <td class="col-laudo" style="text-align:left; padding:2px 4px; white-space:nowrap;">${escapeHTML(laudoCellText)}</td>
         ${dayCells.join('')}
         <td><strong>${totalC}</strong></td>
         <td><strong>${totalF}</strong></td>
@@ -615,6 +620,7 @@ function buildMonthSheetHTML(classId, yearMonth) {
           <tr>
             <th style="border:1px solid #000; padding:3px; width:24px;">Nº</th>
             <th class="col-student" style="border:1px solid #000; padding:3px 5px; text-align:left;">Aluno(a)</th>
+            <th class="col-laudo" title="Laudo / Deficiência / Transtorno" style="border:1px solid #000; padding:3px 4px; text-align:center; width:26px;">♿ / 🧩</th>
             ${dayHeaders.join('')}
             <th style="border:1px solid #000; padding:3px; min-width:22px;">C</th>
             <th style="border:1px solid #000; padding:3px; min-width:22px;">F</th>
@@ -622,7 +628,7 @@ function buildMonthSheetHTML(classId, yearMonth) {
           </tr>
         </thead>
         <tbody>
-          ${studentRows || `<tr><td colspan="${daysInMonth + 5}" style="border:1px solid #000; padding:10px; text-align:center;">Nenhum aluno cadastrado nesta turma.</td></tr>`}
+          ${studentRows || `<tr><td colspan="${daysInMonth + 6}" style="border:1px solid #000; padding:10px; text-align:center;">Nenhum aluno cadastrado nesta turma.</td></tr>`}
         </tbody>
       </table>
 
@@ -733,6 +739,18 @@ function downloadMonthSheetFile() {
   .print-month-table td.col-student {
     text-align: left;
     padding-left: 5px;
+    white-space: nowrap;
+  }
+  .print-month-table th.col-laudo {
+    text-align: center;
+    padding-left: 4px;
+    padding-right: 4px;
+    white-space: nowrap;
+  }
+  .print-month-table td.col-laudo {
+    text-align: left;
+    padding-left: 4px;
+    padding-right: 4px;
     white-space: nowrap;
   }
   .print-weekend-col {
@@ -3220,6 +3238,7 @@ function renderManageModalContent() {
               : null;
 
             if (state.editingStudentId === st.id) {
+              const canEditReport = isFullAccessUser();
               return `
                 <div class="px-3.5 py-2.5 bg-blue-50/40">
                   <form data-save-edit-student="${st.id}" class="save-edit-student-form flex-1 flex flex-wrap items-center gap-2">
@@ -3228,6 +3247,14 @@ function renderManageModalContent() {
                       <label class="text-[11px] font-bold text-slate-500">Entrada:</label>
                       <input type="date" value="${escapeHTML(st.enrollmentDate || '')}" title="Data de entrada do aluno" class="edit-student-date-input text-xs text-slate-700 focus:outline-none" />
                     </div>
+                    ${canEditReport ? `
+                      <input
+                        type="text"
+                        value="${escapeHTML(st.medicalReport || '')}"
+                        placeholder="Laudo / deficiência / transtorno (ex.: TEA, TDAH, Def. Intelectual)"
+                        class="edit-student-report-input flex-1 min-w-[200px] px-2.5 py-1.5 bg-white border border-indigo-400 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                      />
+                    ` : ''}
                     <button type="submit" class="px-3 py-1.5 bg-emerald-600 text-white text-xs font-bold rounded-lg">Salvar</button>
                     <button type="button" id="btn-cancel-edit-student" class="px-2.5 py-1.5 text-slate-500 text-xs font-bold">Cancelar</button>
                   </form>
@@ -3295,6 +3322,7 @@ function renderManageModalContent() {
                 <div class="text-sm font-medium text-slate-700 flex flex-wrap items-center gap-1.5">
                   <span><strong class="text-slate-400 mr-1">${idx + 1}.</strong>${escapeHTML(st.name)}</span>
                   ${st.enrollmentDate ? `<span class="text-[10px] font-bold bg-sky-100 text-sky-900 px-1.5 py-0.5 rounded">Entrada: ${escapeHTML(formatDateDisplay(st.enrollmentDate).short)}</span>` : ''}
+                  ${st.medicalReport ? `<span class="text-[10px] font-bold bg-indigo-100 text-indigo-900 px-1.5 py-0.5 rounded">Laudo: ${escapeHTML(st.medicalReport)}</span>` : ''}
                   ${st.placement === 'end' ? '<span class="text-[10px] font-bold bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded">Final</span>' : ''}
                   ${st.status === 'R' ? `<span class="text-[10px] font-bold bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded">Remanejado (R)${st.reallocatedDate ? ` • ${escapeHTML(formatDateDisplay(st.reallocatedDate).short)}` : ''}</span>` : (relInfo ? `<span class="text-[10px] font-bold bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded">Remanejado${fromCls ? ` (do ${escapeHTML(fromCls.name)})` : ''} • ${escapeHTML(formatDateDisplay(relInfo.reallocatedDate).short)}</span>` : '')}
                   ${isTransferred ? `<span class="text-[10px] font-bold bg-purple-100 text-purple-900 px-1.5 py-0.5 rounded">Transferido • ${escapeHTML(formatDateDisplay(tInfo.transferDate).short)}</span>` : ''}
@@ -4694,16 +4722,26 @@ document.addEventListener('submit', async (e) => {
   if (editForm) {
     e.preventDefault();
     const stId = editForm.dataset.saveEditStudent;
+    const existingStudent = state.students.find((s) => s.id === stId);
     const newName = editForm.querySelector('.edit-student-name-input').value.trim();
     const newEnrollmentDate = editForm.querySelector('.edit-student-date-input')?.value || '';
+    const reportInput = editForm.querySelector('.edit-student-report-input');
+    const newMedicalReport = isFullAccessUser() && reportInput
+      ? reportInput.value.trim()
+      : (existingStudent?.medicalReport || '');
     if (!newName) return;
     try {
       await persistStudentsMutation((target) => {
+        const patch = {
+          name: newName,
+          enrollmentDate: newEnrollmentDate,
+          medicalReport: newMedicalReport,
+        };
         if (Array.isArray(target)) {
-          return target.map((s) => s.id === stId ? { ...s, name: newName, enrollmentDate: newEnrollmentDate } : s);
+          return target.map((s) => (s.id === stId ? { ...s, ...patch } : s));
         }
         const stRef = doc(db, 'artifacts', appId, 'public', 'data', 'students', stId);
-        return setDoc(stRef, { name: newName, enrollmentDate: newEnrollmentDate }, { merge: true });
+        return setDoc(stRef, patch, { merge: true });
       }, 'Cadastro do aluno atualizado!');
       state.editingStudentId = null;
       renderManageModalContent();

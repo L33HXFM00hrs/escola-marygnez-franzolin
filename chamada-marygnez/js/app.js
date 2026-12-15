@@ -439,6 +439,7 @@ function buildMonthSheetHTML(classId, yearMonth) {
     const studentCertDays = [];
     const studentCertObs = [];
     const crossMonthCertNotes = new Set();
+    const certGroups = new Map();
     const relInfo = getStudentReallocationInfo(st);
 
     const dayCells = [];
@@ -451,24 +452,27 @@ function buildMonthSheetHTML(classId, yearMonth) {
       const rec = allDatesMap[dateISO]?.[st.id] || {};
 
       if (rec.status === 'A') {
-        const dayStr = `${String(day).padStart(2, '0')}/${String(monthIdx0 + 1).padStart(2, '0')}`;
-        const offLabel = nonClassInfo ? nonClassInfo.label : (isWknd ? 'fim de semana' : '');
-        studentCertDays.push(offLabel ? `${dayStr} (${offLabel})` : dayStr);
-
-        const certDetail = formatCertificateSummary(rec);
-        if (certDetail && !studentCertObs.includes(certDetail)) {
-          studentCertObs.push(certDetail);
-        }
-
         const certDays = Math.max(1, Number(rec.certificateDays || 1));
         const startDate = rec.certificateStartDate || dateISO;
         const endDate = shiftDateISO(startDate, certDays - 1);
+        const cidClean = String(rec.cid || '').trim();
+        const noteClean = String(rec.note || '').trim();
 
-        if (startDate < monthFirstDayISO || endDate > monthLastDayISO) {
-          crossMonthCertNotes.add(
-            `atestado de ${certDays} ${certDays === 1 ? 'dia' : 'dias'} (${formatDateDisplay(startDate).short} a ${formatDateDisplay(endDate).short})`
-          );
+        const groupKey = `${startDate}||${certDays}||${cidClean}||${noteClean}`;
+        if (!certGroups.has(groupKey)) {
+          certGroups.set(groupKey, {
+            days: [],
+            certDays,
+            startDate,
+            endDate,
+            cid: cidClean,
+            note: noteClean,
+          });
         }
+
+        const dayStr = `${String(day).padStart(2, '0')}/${String(monthIdx0 + 1).padStart(2, '0')}`;
+        const offLabel = nonClassInfo ? nonClassInfo.label : (isWknd ? 'fim de semana' : '');
+        certGroups.get(groupKey).days.push(offLabel ? `${dayStr} (${offLabel})` : dayStr);
       }
 
       if (isWknd || nonClassInfo) {
@@ -513,16 +517,22 @@ function buildMonthSheetHTML(classId, yearMonth) {
       dayCells.push(`<td>${symbol}</td>`);
     }
 
-    if (studentCertDays.length > 0) {
-      const daysStr = studentCertDays.join(', ');
-      const extraRange = crossMonthCertNotes.size > 0
-        ? ` [${[...crossMonthCertNotes].join('; ')}]`
-        : '';
-      const obsStr = studentCertObs.length > 0 ? ` — ${studentCertObs.join(' / ')}` : '';
+    certGroups.forEach((grp) => {
+      const daysStr = grp.days.join(', ');
+      const metaParts = [];
+      if (grp.cid) metaParts.push(`CID: ${grp.cid}`);
+      if (grp.note) metaParts.push(grp.note);
+      if (grp.startDate < monthFirstDayISO || grp.endDate > monthLastDayISO) {
+        metaParts.push(
+          `atestado de ${grp.certDays} ${grp.certDays === 1 ? 'dia' : 'dias'} (${formatDateDisplay(grp.startDate).short} a ${formatDateDisplay(grp.endDate).short})`
+        );
+      }
+      const detailsStr = metaParts.length > 0 ? ` — ${metaParts.join(' • ')}` : '';
+
       certificateNotes.push(
-        `<li><strong>${escapeHTML(st.name)}:</strong> ${studentCertDays.length} ${studentCertDays.length === 1 ? 'dia' : 'dias'} de atestado no mês (${escapeHTML(daysStr)})${escapeHTML(extraRange)}${escapeHTML(obsStr)}</li>`
+        `<li><strong>${escapeHTML(st.name)}:</strong> ${grp.days.length} ${grp.days.length === 1 ? 'dia' : 'dias'} de atestado no mês (${escapeHTML(daysStr)})${escapeHTML(detailsStr)}</li>`
       );
-    }
+    });
 
     const totalRecorded = totalC + totalF;
     const attendancePct = totalRecorded > 0

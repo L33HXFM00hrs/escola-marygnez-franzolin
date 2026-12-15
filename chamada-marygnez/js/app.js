@@ -3550,6 +3550,71 @@ function renderManageModalContent() {
         </div>
       </div>
     `;
+} else {
+    try {
+      const savedCustom = loadCustomFirebaseConfig();
+      const currentJsonText = savedCustom
+        ? JSON.stringify(savedCustom, null, 2)
+        : '';
+
+      body.innerHTML = `
+        <div class="space-y-4">
+          <div class="p-4 rounded-2xl border ${
+            state.isCloudMode
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-950'
+              : 'bg-amber-50 border-amber-200 text-amber-950'
+          }">
+            <p class="text-xs font-extrabold uppercase tracking-wider">
+              Estado Atual: ${state.isCloudMode ? 'Ligado à Nuvem (Tempo Real)' : 'Modo Local (Apenas neste dispositivo)'}
+            </p>
+            <p class="text-xs sm:text-sm mt-1">
+              ${
+                state.isCloudMode
+                  ? 'A chamada e os registos estão sincronizados na nuvem entre telemóveis, tablets e computadores.'
+                  : 'Para sincronizar em tempo real, cole abaixo o objeto <strong>firebaseConfig</strong> do seu projeto Firebase.'
+              }
+            </p>
+          </div>
+
+          <div>
+            <label for="textarea-firebase-config" class="block text-xs font-bold text-slate-600 mb-1.5">
+              Cole aqui o JSON ou objeto firebaseConfig do Firebase:
+            </label>
+            <textarea
+              id="textarea-firebase-config"
+              rows="8"
+              placeholder='{\n  "apiKey": "AIzaSy...",\n  "authDomain": "projeto.firebaseapp.com",\n  "projectId": "projeto",\n  "storageBucket": "projeto.firebasestorage.app",\n  "messagingSenderId": "123456789",\n  "appId": "1:123456789:web:abcdef"\n}'
+              class="w-full p-3 bg-slate-900 text-emerald-300 font-mono text-xs rounded-xl border border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-800"
+            >${escapeHTML(currentJsonText)}</textarea>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              id="btn-clear-cloud-config"
+              class="px-4 py-2.5 text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl"
+            >
+              Usar Apenas Modo Local
+            </button>
+
+            <button
+              type="button"
+              id="btn-save-cloud-config"
+              class="px-5 py-2.5 text-xs sm:text-sm font-bold bg-blue-900 hover:bg-blue-800 text-white rounded-xl shadow-xs"
+            >
+              Guardar e Ligar à Nuvem
+            </button>
+          </div>
+        </div>
+      `;
+    } catch (err) {
+      console.error('Erro ao abrir separador Nuvem/Firebase:', err);
+      body.innerHTML = `
+        <div class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs sm:text-sm">
+          Não foi possível carregar o separador Nuvem/Firebase.
+        </div>
+      `;
+    }
   }
 }
 

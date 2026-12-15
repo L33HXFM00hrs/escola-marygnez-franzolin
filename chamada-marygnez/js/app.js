@@ -620,7 +620,7 @@ function buildMonthSheetHTML(classId, yearMonth) {
           <tr>
             <th style="border:1px solid #000; padding:3px; width:24px;">Nº</th>
             <th class="col-student" style="border:1px solid #000; padding:3px 5px; text-align:left;">Aluno(a)</th>
-            <th class="col-laudo" title="Laudo / Deficiência / Transtorno" style="border:1px solid #000; padding:3px 4px; text-align:center; width:26px;">♿ / 🧩</th>
+           <th class="col-laudo" title="Laudo / Deficiência / Transtorno" style="border:1px solid #000; padding:3px 4px; text-align:center; width:40px;">♿</th>
             ${dayHeaders.join('')}
             <th style="border:1px solid #000; padding:3px; min-width:22px;">C</th>
             <th style="border:1px solid #000; padding:3px; min-width:22px;">F</th>
